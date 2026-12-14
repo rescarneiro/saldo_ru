@@ -76,7 +76,7 @@ A publicação é automática (GitHub Actions, arquivo `.github/workflows/public
 2. Escreva as notas em `notas/v1.3.md` (mesmo nome da versão). Para imagens, use as capturas de `app/src/test/screenshots` com o endereço `https://raw.githubusercontent.com/rescarneiro/saldo_ru/{{TAG}}/app/src/test/screenshots/NOME.png`; `{{TAG}}` vira a versão na hora de publicar.
 3. No GitHub, aba **Actions → Publicar versão → Run workflow**.
 
-O fluxo roda os testes, gera o APK assinado, confere se a chave é a do app, anexa `Saldo-RU.apk` e cria a página da versão. Ele recusa publicar a mesma versão duas vezes.
+Para conferir sem publicar, marque **Só testar** no Run workflow: o APK fica disponível em *Artifacts*, na página da execução. O fluxo roda os testes, gera o APK assinado, confere se a chave é a do app, anexa `Saldo-RU.apk` e cria a página da versão. Ele recusa publicar a mesma versão duas vezes.
 
 A chave fica nos segredos do repositório (*Settings → Secrets and variables → Actions*): `KEYSTORE_BASE64` (o arquivo `.jks` em base64), `STORE_PASSWORD`, `KEY_ALIAS` e `KEY_PASSWORD`. Para gerar o APK no próprio computador, use `./gradlew assembleRelease` com `keystore.properties`.
 

@@ -1,7 +1,8 @@
 # Publica uma versão do Saldo RU: roda os testes, gera o APK assinado e cria a página da
 # versão no GitHub com o APK (Saldo-RU.apk) e as notas de notas/vX.Y.md.
 #
-# Como usar: aba Actions → "Publicar versão" → Run workflow. A versão publicada é a que está
+# Como usar: aba Actions → "Publicar versão" → Run workflow. Marque "Só testar" para conferir
+# tudo sem publicar (o APK fica em Artifacts, na página da execução). A versão publicada é a que está
 # em app/build.gradle.kts (versionName). Também roda ao enviar uma tag vX.Y.
 #
 # Segredos necessários (Settings → Secrets and variables → Actions):
@@ -10,6 +11,11 @@ name: Publicar versão
 
 on:
   workflow_dispatch:
+    inputs:
+      so_testar:
+        description: "Só testar: roda os testes, gera e confere o APK, sem publicar"
+        type: boolean
+        default: false
   push:
     tags: ["v*"]
 
@@ -41,7 +47,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$TAG" ]; then
             echo "::error::A tag $GITHUB_REF_NAME não corresponde ao versionName $VER."; exit 1
           fi
-          if gh release view "$TAG" > /dev/null 2>&1; then
+          if [ "${{ inputs.so_testar }}" != "true" ] && gh release view "$TAG" > /dev/null 2>&1; then
             echo "::error::A versão $TAG já foi publicada. Aumente versionName e versionCode antes de publicar."; exit 1
           fi
           echo "ver=$VER" >> "$GITHUB_OUTPUT"
@@ -85,7 +91,16 @@ jobs:
           cp "$APK" Saldo-RU.apk
           rm -f "$RUNNER_TEMP/release.jks"
 
+      - name: Guardar o APK do teste (sem publicar)
+        if: ${{ inputs.so_testar }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Saldo-RU-${{ steps.v.outputs.ver }}-teste
+          path: Saldo-RU.apk
+          retention-days: 7
+
       - name: Publicar
+        if: ${{ !inputs.so_testar }}
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.v.outputs.tag }}

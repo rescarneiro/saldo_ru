@@ -3,7 +3,7 @@
 #
 # Como usar: aba Actions → "Publicar versão" → Run workflow. Marque "Só testar" para conferir
 # tudo sem publicar (o APK fica em Artifacts, na página da execução). A versão publicada é a que está
-# em app/build.gradle.kts (versionName). Também roda ao enviar uma tag vX.Y.
+# em app/build.gradle.kts (versionName). Também roda ao enviar uma tag vX.Y ou um commit ao ramo "publicar".
 #
 # Segredos necessários (Settings → Secrets and variables → Actions):
 #   KEYSTORE_BASE64, STORE_PASSWORD, KEY_ALIAS e, se for diferente da STORE_PASSWORD, KEY_PASSWORD
@@ -18,6 +18,8 @@ on:
         default: false
   push:
     tags: ["v*"]
+    # Enviar um commit para o ramo "publicar" também publica (usado pelo Claude, que não pode enviar tags).
+    branches: ["publicar"]
 
 permissions:
   contents: write

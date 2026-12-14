@@ -28,6 +28,9 @@ class RuCalendarTest {
         val closures = RuCalendar.parse(File("../calendario/calendario-ru.json").readText())
         assertTrue(closures.isNotEmpty())
         closures.forEach { assertFalse(it.end.isBefore(it.start)) }
+        val info = RuCalendar.info(File("../calendario/calendario-ru.json").readText())
+        assertTrue(info.source.isNotBlank())
+        assertTrue(info.updated != null)
     }
 
     @Test fun leitura() {

@@ -12,7 +12,17 @@ import java.time.LocalDate
  *   "pausas": [ { "inicio": "2026-12-17", "fim": "2027-01-06", "motivo": "Recesso de fim de ano" } ]
  * }
  */
+/** Origem e data de revisão do calendário, mostradas na ajuda. */
+data class CalendarInfo(val source: String, val updated: LocalDate?)
+
 object RuCalendar {
+
+    fun info(json: String): CalendarInfo {
+        val root = JSONObject(json)
+        val updated = runCatching { LocalDate.parse(root.optString("atualizado").take(10)) }.getOrNull()
+        return CalendarInfo(root.optString("fonte").trim(), updated)
+    }
+
 
     /** Lê o arquivo. Lança exceção se ele estiver mal formado, para não substituir uma versão boa. */
     fun parse(json: String): List<Closure> {

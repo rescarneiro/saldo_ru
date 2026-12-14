@@ -362,6 +362,7 @@ class TicketViewModel(
         com.example.domain.ruNotice(s, day)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    val calendarInfo: StateFlow<com.example.domain.CalendarInfo?> = settings.calendarInfo
     val followCalendar: StateFlow<Boolean> = settings.followCalendar
     val officialClosures: StateFlow<List<com.example.domain.Closure>> = settings.officialClosures
     fun setFollowCalendar(v: Boolean) {

@@ -64,6 +64,8 @@ import com.example.qr.QrCodes
 import com.example.qr.QrScanner
 import com.example.qr.ScanResult
 import com.example.ui.qr.QrScreen
+import com.example.ui.help.HelpScreen
+import com.example.ui.icons.outlined.HelpOutline
 import com.example.ui.onboarding.Onboarding
 import java.time.LocalTime
 import com.example.data.model.Meal
@@ -114,6 +116,7 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0, rechargeRequest: Int = 
 
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showHelp by rememberSaveable { mutableStateOf(false) }
     var showRecharge by rememberSaveable { mutableStateOf(false) }
     var showAdjust by rememberSaveable { mutableStateOf(false) }
     var showPastMeal by rememberSaveable { mutableStateOf(false) }
@@ -126,10 +129,11 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0, rechargeRequest: Int = 
     val ruNotice by vm.ruNotice.collectAsStateWithLifecycle()
     val followCalendar by vm.followCalendar.collectAsStateWithLifecycle()
     val officialClosures by vm.officialClosures.collectAsStateWithLifecycle()
+    val calendarInfo by vm.calendarInfo.collectAsStateWithLifecycle()
     // Atalho do ícone do app ("QR code"): cada pedido novo abre a tela do código.
     LaunchedEffect(openQrRequest) { if (openQrRequest > 0) showQr = true }
     // Toque no aviso de saldo baixo: abre a recarga.
-    LaunchedEffect(rechargeRequest) { if (rechargeRequest > 0) { showQr = false; showSettings = false; showRecharge = true } }
+    LaunchedEffect(rechargeRequest) { if (rechargeRequest > 0) { showQr = false; showSettings = false; showHelp = false; showRecharge = true } }
 
     // ---------- Permissão de notificação ----------
     var hasPermission by remember { mutableStateOf(Notifications.hasPermission(context)) }
@@ -217,8 +221,9 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0, rechargeRequest: Int = 
     fun pickQr() = pickQrPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
     BackHandler(enabled = showQr && onboarding != true) { showQr = false }
-    BackHandler(enabled = showSettings) { showSettings = false }
-    BackHandler(enabled = !showSettings && tab != Tab.HOME) { tab = Tab.HOME }
+    BackHandler(enabled = showSettings || showHelp) { showSettings = false; showHelp = false }
+    BackHandler(enabled = !showSettings && !showHelp && tab != Tab.HOME) { tab = Tab.HOME }
+    val subpage = showSettings || showHelp
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
@@ -228,15 +233,20 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0, rechargeRequest: Int = 
         snackbarHost = { if (!showQr && onboarding != true) SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(if (showSettings) "Ajustes" else tab.title) },
+                title = { Text(if (showSettings) "Ajustes" else if (showHelp) "Como funciona" else tab.title) },
                 navigationIcon = {
-                    if (showSettings) IconButton(onClick = { showSettings = false }) {
+                    if (subpage) IconButton(onClick = { showSettings = false; showHelp = false }) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Voltar")
                     }
                 },
                 actions = {
-                    if (!showSettings) IconButton(onClick = { showSettings = true }, modifier = Modifier.testTag("settings_button")) {
-                        Icon(Icons.Outlined.Settings, "Ajustes")
+                    if (!subpage) {
+                        IconButton(onClick = { showHelp = true }, modifier = Modifier.testTag("help_button")) {
+                            Icon(Icons.Outlined.HelpOutline, "Como funciona")
+                        }
+                        IconButton(onClick = { showSettings = true }, modifier = Modifier.testTag("settings_button")) {
+                            Icon(Icons.Outlined.Settings, "Ajustes")
+                        }
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -247,7 +257,7 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0, rechargeRequest: Int = 
             )
         },
         bottomBar = {
-            if (!showSettings) NavigationBar {
+            if (!subpage) NavigationBar {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
@@ -260,7 +270,7 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0, rechargeRequest: Int = 
             }
         }
     ) { padding ->
-        val screen = if (showSettings) "settings" else tab.name
+        val screen = if (showSettings) "settings" else if (showHelp) "help" else tab.name
         AnimatedContent(screen, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { s ->
             when (s) {
                 "settings" -> SettingsScreen(
@@ -301,6 +311,14 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0, rechargeRequest: Int = 
                     followCalendar = followCalendar,
                     officialClosures = officialClosures,
                     onFollowCalendar = vm::setFollowCalendar,
+                )
+                "help" -> HelpScreen(
+                    contentPadding = padding,
+                    calendarInfo = calendarInfo,
+                    onOpenCalendarFile = {
+                        openUrl(context, "https://github.com/${BuildConfig.UPDATE_REPO}/blob/main/calendario/calendario-ru.json")
+                    },
+                    onFeedback = { openUrl(context, feedbackUrl()) },
                 )
                 Tab.HOME.name -> HomeScreen(
                     state = state,

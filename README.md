@@ -23,7 +23,7 @@ Requisito: Android 7.0 ou mais recente.
 
 ## Funções
 
-Na primeira abertura, três passos de boas-vindas pedem o saldo atual, o QR code e os lembretes. Tudo pode ser mudado depois em Ajustes. Em Ajustes → Sobre há um botão para enviar sugestões ou relatar erros.
+O botão **?** no topo abre "Como funciona", com explicações sobre o app e a origem do calendário. Na primeira abertura, três passos de boas-vindas pedem o saldo atual, o QR code e os lembretes. Tudo pode ser mudado depois em Ajustes. Em Ajustes → Sobre há um botão para enviar sugestões ou relatar erros.
 
 
 - **QR code da carteirinha:** leia o QR code da carteirinha com a câmera ou de uma foto (vale print da Google Carteira). O app guarda o conteúdo e redesenha o código nítido, em tela cheia, com o brilho no máximo enquanto ele está aberto. Na mesma tela, "Almoço" ou "Jantar" registra a refeição e fecha. Também abre pressionando e segurando o ícone do app → *QR code*. Opcionalmente, o app abre direto no QR code no horário do almoço (11h–14h) ou do jantar (17h30–20h), se essa refeição ainda não foi registrada.
@@ -96,7 +96,7 @@ Recessos e feriados do RU ficam em [`calendario/calendario-ru.json`](calendario/
 - Um arquivo mal formado é ignorado e o app continua com o calendário anterior. Confira as vírgulas e as aspas antes de salvar.
 - Pausas antigas podem ficar no arquivo; só as que ainda não terminaram aparecem.
 - Os feriados de 2027 vêm do Calendário Acadêmico da Graduação 2027 da UENF (só os que caem em dia útil). Férias e recessos do RU que não constam nesse calendário precisam ser acrescentados à mão.
-- No Histórico, os dias úteis sem RU aparecem com fundo cinza; tocar no dia mostra o motivo.
+- No Histórico, os dias úteis sem RU aparecem riscados em vermelho; tocar no dia mostra o motivo. O calendário avança até 12 meses à frente para ver as pausas.
 
 ### Banco de dados
 

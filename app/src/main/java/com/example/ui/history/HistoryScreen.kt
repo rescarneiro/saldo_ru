@@ -45,7 +45,6 @@ import com.example.domain.DayActivity
 import com.example.domain.localDate
 import com.example.ui.components.LogRow
 import com.example.ui.components.MealLegend
-import com.example.ui.components.closedDayColor
 import com.example.ui.components.MealRing
 import com.example.ui.components.mealVisual
 import com.example.ui.format.formatDayHeader
@@ -189,7 +188,8 @@ fun MealCalendar(
                 )
                 IconButton(
                     onClick = { onMonthChange(month.plusMonths(1)) },
-                    enabled = month < YearMonth.from(today)
+                    // Meses futuros: só para ver feriados e recessos (até 12 meses à frente).
+                    enabled = month < YearMonth.from(today).plusMonths(12)
                 ) {
                     Icon(Icons.Rounded.ChevronRight, "Próximo mês")
                 }
@@ -223,7 +223,7 @@ fun MealCalendar(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            MealLegend(showClosed = true)
+            MealLegend()
         }
     }
 }
@@ -254,15 +254,25 @@ private fun DayCell(day: LocalDate, today: LocalDate, act: DayActivity?, isSelec
                 when {
                     isSelected -> Modifier.background(MaterialTheme.colorScheme.primary)
                     isToday -> Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
-                    closed -> Modifier.background(closedDayColor())
                     else -> Modifier
                 }
             )
-            .clickable(enabled = !future, onClick = onClick)
+            .clickable(enabled = !future || closed, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
         MealRing(lunch, dinner, Modifier.fillMaxSize().padding(3.dp))
+        if (closed) {
+            // Dia útil sem RU (feriado, recesso, pausa): riscado em vermelho.
+            val red = MaterialTheme.colorScheme.error
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize().padding(9.dp)) {
+                drawLine(
+                    red, start = androidx.compose.ui.geometry.Offset(size.width, 0f),
+                    end = androidx.compose.ui.geometry.Offset(0f, size.height),
+                    strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
+            }
+        }
         Text(
             day.dayOfMonth.toString(),
             style = MaterialTheme.typography.bodyMedium,
@@ -270,7 +280,6 @@ private fun DayCell(day: LocalDate, today: LocalDate, act: DayActivity?, isSelec
             color = when {
                 isSelected -> MaterialTheme.colorScheme.onPrimary
                 isToday -> MaterialTheme.colorScheme.onSecondaryContainer
-                closed -> MaterialTheme.colorScheme.onSurfaceVariant
                 future -> MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
                 weekend -> MaterialTheme.colorScheme.outline
                 else -> MaterialTheme.colorScheme.onSurface

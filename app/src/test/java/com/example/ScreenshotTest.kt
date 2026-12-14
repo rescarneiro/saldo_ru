@@ -159,6 +159,15 @@ class ScreenshotTest {
         compose.onNodeWithTag("tab_history").performClick(); shot("25_historico_sem_ru")
     }
 
+    @Test fun help() {
+        launch(); compose.onNodeWithTag("help_button").performClick(); shot("26_ajuda")
+    }
+
+    @Test fun card_opens_qr() {
+        launch(qr = "2026001234"); compose.onNodeWithTag("balance_card").performClick()
+        compose.onNodeWithTag("qr_code").assertExists()
+    }
+
     @Test fun pause_dialog() {
         launch(); compose.onNodeWithTag("settings_button").performClick()
         compose.onNodeWithText("Pausa sua (outros dias)").performClick(); shot("22_pausa")

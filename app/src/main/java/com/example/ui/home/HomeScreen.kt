@@ -180,6 +180,9 @@ fun BalanceCard(state: TicketUiState, modifier: Modifier = Modifier, onShowQr: (
             .aspectRatio(1.586f)
             .clip(shape)
             .background(Brush.linearGradient(listOf(BrandBlueBright, BrandBlue, BrandBlueDeep), start = Offset.Zero, end = Offset.Infinite))
+            .then(
+                if (onShowQr != null) Modifier.clickable(onClickLabel = "Mostrar QR code", onClick = onShowQr) else Modifier
+            )
             .semantics(mergeDescendants = true) {
                 contentDescription = "Saldo: ${state.balance} tickets"
             }

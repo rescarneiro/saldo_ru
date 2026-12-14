@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.example.data.model.Meal
+import com.example.domain.CalendarInfo
 import com.example.domain.Closure
 import com.example.domain.RuCalendar
 import com.example.domain.RuSchedule
@@ -57,12 +58,20 @@ class AppSettings private constructor(
         get() = prefs.getLong(KEY_LAST_CALENDAR_FETCH, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_CALENDAR_FETCH, value).apply()
 
-    /** Usa a versão mais recente (campo "atualizado") entre a baixada e a embutida no APK. */
-    private fun readOfficialClosures(): List<Closure> {
-        val candidates = listOfNotNull(prefs.getString(KEY_CALENDAR, null), runCatching { bundledCalendar() }.getOrNull())
-        val best = candidates.maxByOrNull { calendarUpdated(it) } ?: return emptyList()
-        return runCatching { RuCalendar.parse(best) }.getOrDefault(emptyList())
-    }
+    /** Versão mais recente (campo "atualizado") entre a baixada e a embutida no APK. */
+    private fun bestCalendarJson(): String? =
+        listOfNotNull(prefs.getString(KEY_CALENDAR, null), runCatching { bundledCalendar() }.getOrNull())
+            .maxByOrNull { calendarUpdated(it) }
+
+    private fun readOfficialClosures(): List<Closure> =
+        bestCalendarJson()?.let { runCatching { RuCalendar.parse(it) }.getOrNull() } ?: emptyList()
+
+    private fun readCalendarInfo(): CalendarInfo? =
+        bestCalendarJson()?.let { runCatching { RuCalendar.info(it) }.getOrNull() }
+
+    private val _calendarInfo = MutableStateFlow(readCalendarInfo())
+    /** Fonte e data de revisão do calendário em uso. */
+    val calendarInfo: StateFlow<CalendarInfo?> = _calendarInfo.asStateFlow()
 
     private fun calendarUpdated(json: String): String =
         runCatching { org.json.JSONObject(json).optString("atualizado") }.getOrDefault("")
@@ -74,6 +83,7 @@ class AppSettings private constructor(
         val best = readOfficialClosures()
         val changed = best != _officialClosures.value
         _officialClosures.value = best
+        _calendarInfo.value = readCalendarInfo()
         refreshSchedule()
         return changed
     }

@@ -4,6 +4,10 @@ App Android para controlar o saldo de tickets do Restaurante Universitário: reg
 
 > Projeto independente, feito por um estudante. Não tem vínculo oficial com a universidade nem com a administração do RU. O saldo mostrado é o que você registra no app, não o do sistema da universidade.
 
+![Telas do Saldo RU: início, histórico e estatísticas no tema claro; início e histórico no tema escuro; ajustes](docs/telas.png)
+
+*Telas com dados de exemplo.*
+
 ## Baixar e instalar
 
 1. No celular, abra a página da [versão mais recente](https://github.com/rescarneiro/saldo_ru/releases/latest) e toque em **Saldo-RU.apk** (em *Assets*).

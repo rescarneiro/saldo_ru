@@ -1,0 +1,79 @@
+# Saldo RU
+
+App Android para controlar o saldo de tickets do Restaurante Universitário: registra almoços, jantares e recargas, mostra o histórico num calendário e lembra de registrar a refeição.
+
+> Projeto independente, feito por um estudante. Não tem vínculo oficial com a universidade nem com a administração do RU. O saldo mostrado é o que você registra no app, não o do sistema da universidade.
+
+## Baixar e instalar
+
+1. No celular, abra a página da [versão mais recente](https://github.com/rescarneiro/saldo_ru/releases/latest) e toque em **Saldo-RU.apk** (em *Assets*).
+2. Abra o arquivo baixado. Na primeira vez, o Android pede para permitir a instalação de apps pelo navegador ou pelo gerenciador de arquivos: autorize.
+3. O Play Protect pode avisar que o app é desconhecido, porque não vem da Google Play. Toque em **Instalar mesmo assim** (ou em *Mais detalhes* e depois nessa opção).
+4. Ao abrir o app, toque em **Corrigir** e informe o seu saldo atual de tickets.
+
+Requisito: Android 7.0 ou mais recente.
+
+**Atualizações:** quando sai uma versão nova, o app mostra um aviso na tela inicial. Toque em **Baixar**, abra o arquivo e instale por cima: os registros são mantidos. Também dá para verificar em Ajustes → Sobre → Verificar atualizações.
+
+**Privacidade:** os registros ficam só no seu celular. O app não tem conta, não envia dados e só acessa a internet para verificar se há versão nova no GitHub.
+
+## Funções
+
+- **Início:** cartão com o saldo e uma estimativa de quantos dias úteis ele cobre, calculada pelo seu ritmo das últimas 4 semanas. Botões de almoço e jantar mostram se a refeição do dia já foi registrada. Atalhos para recarregar, lançar uma refeição esquecida (com data) e corrigir o saldo.
+- **Histórico:** calendário mensal. A metade esquerda do anel marca o almoço (âmbar), a direita marca o jantar (anil); o anel completo significa as duas refeições e o ponto verde, uma recarga. Abaixo, a lista do mês ou do dia escolhido. Tocar num registro abre os detalhes e a opção de excluí-lo.
+- **Estatísticas:** gráfico dos últimos 6 meses e um cartão por mês com almoços, jantares, recargas e média semanal. Correções de saldo aparecem à parte e não entram nos totais.
+- **Ajustes:** lembretes nos dias úteis em horário configurável (padrão: 14h e 20h); tema claro, escuro ou do sistema; cores do sistema (Material You); backup e restauração (.json); exportação de planilha (.csv); apagar dados.
+
+## Regras do saldo
+
+- Todo lançamento pode ser desfeito na mensagem que aparece logo depois dele, ou excluído depois pelo histórico. O saldo é recalculado em ordem cronológica.
+- **Corrigir saldo** grava o saldo real naquele momento e funciona como âncora: refeições esquecidas *anteriores* à correção não alteram o saldo depois dela, porque já estavam refletidas no valor conferido.
+- O app avisa antes de registrar uma segunda refeição do mesmo tipo no mesmo dia e antes de deixar o saldo negativo. O saldo negativo continua visível.
+- A notificação não pergunta sobre uma refeição já registrada no dia, e o "Sim" da notificação não conta em dobro.
+
+## Compilar
+
+Requisitos: JDK 17 ou mais recente e Android SDK com a plataforma 37 (o Android Studio instala o que faltar).
+
+```bash
+./gradlew assembleDebug        # APK de teste
+./gradlew assembleRelease      # APK assinado (precisa de keystore.properties e saldo-ru-release.jks)
+./gradlew testDebugUnitTest    # testes (inclui capturas de tela em app/src/test/screenshots)
+```
+
+### Assinatura
+
+`keystore.properties` (na raiz do projeto) indica a chave usada no release:
+
+```
+storeFile=saldo-ru-release.jks
+storePassword=...
+keyAlias=saldo-ru
+keyPassword=...
+```
+
+**Guarde a chave e este arquivo em local seguro e fora de repositórios públicos.** O Android só instala uma atualização por cima do app existente se ela estiver assinada com a mesma chave. Sem ela, seria preciso desinstalar o app e os dados seriam perdidos (faça um backup antes).
+
+### Identificador do app
+
+O identificador é `com.saldoru.app`. Não o altere: para o Android, outro identificador é outro app, sem acesso aos dados do anterior.
+
+### Publicar uma versão nova
+
+1. Em `app/build.gradle.kts`, aumente `versionCode` (inteiro, +1) e `versionName` (por exemplo, `1.0` → `1.1`).
+2. Gere o APK assinado: `./gradlew assembleRelease`. O arquivo sai em `app/build/outputs/apk/release/app-release.apk`.
+3. No GitHub, em *Releases → Draft a new release*: crie a tag `v` + versão (por exemplo, `v1.1`), escreva o que mudou e anexe o APK **renomeado para `Saldo-RU.apk`**. Esse nome exato é o que o aviso de atualização baixa.
+4. Publique sem marcar *pre-release*. Os apps instalados veem a versão nova na próxima vez que forem abertos (a verificação automática roda no máximo a cada 12 horas).
+
+O APK precisa ser assinado sempre com a mesma chave (`saldo-ru-release.jks`); com outra chave, o Android recusa a atualização.
+
+### Banco de dados
+
+O esquema está registrado em `app/schemas`. Se a tabela `ticket_logs` mudar, aumente `version` em `TicketDatabase` e escreva uma `Migration`. O app não apaga o banco em caso de mudança de estrutura.
+
+## Observações
+
+- No Android 13 ou mais recente, os lembretes usam a permissão `USE_EXACT_ALARM` para tocar no horário exato. A Google Play só aceita essa permissão em apps de alarme ou agenda. Para publicar na loja, remova a permissão; os lembretes passam a ser inexatos, com atraso de alguns minutos.
+- Os ícones em `ui/icons` foram copiados da biblioteca Material Icons (Apache 2.0) para não incluir a biblioteca inteira no APK.
+
+Desenvolvido por Renan Carneiro.

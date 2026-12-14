@@ -285,14 +285,26 @@ fun ImportDialog(p: PendingImport, onConfirm: () -> Unit, onDismiss: () -> Unit)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TimePickerDialog(title: String, initial: LocalTime, onDismiss: () -> Unit, onConfirm: (LocalTime) -> Unit) {
+fun TimePickerDialog(
+    title: String,
+    initial: LocalTime,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalTime) -> Unit,
+    /** Se informado, mostra o botão "Sem lembrete". */
+    onNone: (() -> Unit)? = null,
+) {
     val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { TimePicker(state = state) },
         confirmButton = { TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+        dismissButton = {
+            Row {
+                if (onNone != null) TextButton(onClick = onNone, modifier = Modifier.testTag("time_none")) { Text("Sem lembrete") }
+                TextButton(onClick = onDismiss) { Text("Cancelar") }
+            }
+        }
     )
 }
 

@@ -31,8 +31,10 @@ object AlarmScheduler {
     fun sync(context: Context) {
         val settings = AppSettings.getInstance(context)
         if (settings.remindersEnabled.value) {
-            schedule(context, Meal.LUNCH, settings.lunchTime.value)
-            schedule(context, Meal.DINNER, settings.dinnerTime.value)
+            Meal.entries.forEach { meal ->
+                val time = settings.reminderTime(meal)
+                if (time != null) schedule(context, meal, time) else cancel(context, meal)
+            }
         } else {
             cancelAll(context)
         }
@@ -41,7 +43,11 @@ object AlarmScheduler {
     fun scheduleNext(context: Context, meal: Meal) {
         val settings = AppSettings.getInstance(context)
         if (!settings.remindersEnabled.value) return
-        schedule(context, meal, if (meal == Meal.LUNCH) settings.lunchTime.value else settings.dinnerTime.value)
+        settings.reminderTime(meal)?.let { schedule(context, meal, it) }
+    }
+
+    private fun cancel(context: Context, meal: Meal) {
+        context.getSystemService(AlarmManager::class.java)?.cancel(pendingIntent(context, meal))
     }
 
     fun cancelAll(context: Context) {

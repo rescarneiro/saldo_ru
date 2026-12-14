@@ -1,5 +1,6 @@
 package com.example.domain
 
+import com.example.data.model.Meal
 import com.example.data.model.LogType
 import com.example.data.model.TicketLog
 import java.time.DayOfWeek
@@ -128,6 +129,21 @@ fun nextReminder(now: LocalDateTime, times: List<LocalTime>): LocalDateTime? {
     }
     return null
 }
+
+/**
+ * Refeição cujo horário de funcionamento inclui [time], ou null fora dos dois horários.
+ * Almoço das 10h às 15h; jantar das 16h30 às 21h (com folga em relação ao horário do RU).
+ */
+fun mealWindowAt(time: LocalTime): Meal? = when {
+    !time.isBefore(LUNCH_START) && time.isBefore(LUNCH_END) -> Meal.LUNCH
+    !time.isBefore(DINNER_START) && time.isBefore(DINNER_END) -> Meal.DINNER
+    else -> null
+}
+
+val LUNCH_START: LocalTime = LocalTime.of(10, 0)
+val LUNCH_END: LocalTime = LocalTime.of(15, 0)
+val DINNER_START: LocalTime = LocalTime.of(16, 30)
+val DINNER_END: LocalTime = LocalTime.of(21, 0)
 
 /** Próximo disparo de um horário diário (qualquer dia), estritamente depois de [now]. */
 fun nextDailyOccurrence(now: LocalDateTime, time: LocalTime): LocalDateTime {

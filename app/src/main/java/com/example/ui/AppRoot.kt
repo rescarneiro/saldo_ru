@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.activity.result.PickVisualMediaRequest
+import com.example.domain.mealWindowAt
 import com.example.qr.QrCodes
 import com.example.qr.QrScanner
 import com.example.qr.ScanResult
@@ -119,6 +120,7 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0) {
     var showQr by rememberSaveable { mutableStateOf(false) }
     var qrBusy by remember { mutableStateOf(false) }
     val qrContent by vm.qrContent.collectAsStateWithLifecycle()
+    val autoOpenQr by vm.autoOpenQr.collectAsStateWithLifecycle()
     // Atalho do ícone do app ("QR code"): cada pedido novo abre a tela do código.
     LaunchedEffect(openQrRequest) { if (openQrRequest > 0) showQr = true }
 
@@ -272,6 +274,8 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0) {
                     onShareApp = { shareApp(context) },
                     hasQr = qrContent != null,
                     onShowQr = { showQr = true },
+                    autoOpenQr = autoOpenQr,
+                    onAutoOpenQr = vm::setAutoOpenQr,
                 )
                 Tab.HOME.name -> HomeScreen(
                     state = state,
@@ -300,7 +304,7 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0) {
             content = qrContent,
             lunchDone = state.todayLunch != null,
             dinnerDone = state.todayDinner != null,
-            suggested = if (LocalTime.now().hour < 16) Meal.LUNCH else Meal.DINNER,
+            suggested = mealWindowAt(LocalTime.now()) ?: if (LocalTime.now().hour < 16) Meal.LUNCH else Meal.DINNER,
             busy = qrBusy,
             onClose = { showQr = false },
             onMeal = { meal -> showQr = false; vm.requestMeal(meal) },

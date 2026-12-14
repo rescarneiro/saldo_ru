@@ -2,6 +2,8 @@ package com.example
 
 import com.example.data.model.LogType
 import com.example.data.model.TicketLog
+import com.example.data.model.Meal
+import com.example.domain.mealWindowAt
 import com.example.domain.mealsPerWeekday
 import com.example.domain.monthlyStats
 import com.example.domain.nextReminder
@@ -69,5 +71,23 @@ class TicketMathTest {
         assertEquals(LocalDateTime.of(2026, 12, 14, 14, 0), nextReminder(fridayNight, times))
         val mondayAfternoon = LocalDateTime.of(2026, 12, 14, 15, 0)
         assertEquals(LocalDateTime.of(2026, 12, 14, 20, 0), nextReminder(mondayAfternoon, times))
+    }
+
+    @Test fun `so almoco com lembrete`() {
+        val onlyLunch = listOf(LocalTime.of(14, 0))
+        // Segunda depois das 14h: o próximo é o almoço de terça, não um jantar.
+        assertEquals(LocalDateTime.of(2026, 12, 15, 14, 0), nextReminder(LocalDateTime.of(2026, 12, 14, 15, 0), onlyLunch))
+        assertNull(nextReminder(LocalDateTime.of(2026, 12, 14, 15, 0), emptyList()))
+    }
+
+    @Test fun `horario das refeicoes`() {
+        assertNull(mealWindowAt(LocalTime.of(9, 59)))
+        assertEquals(Meal.LUNCH, mealWindowAt(LocalTime.of(10, 0)))
+        assertEquals(Meal.LUNCH, mealWindowAt(LocalTime.of(14, 59)))
+        assertNull(mealWindowAt(LocalTime.of(15, 0)))
+        assertNull(mealWindowAt(LocalTime.of(16, 29)))
+        assertEquals(Meal.DINNER, mealWindowAt(LocalTime.of(16, 30)))
+        assertEquals(Meal.DINNER, mealWindowAt(LocalTime.of(20, 59)))
+        assertNull(mealWindowAt(LocalTime.of(21, 0)))
     }
 }

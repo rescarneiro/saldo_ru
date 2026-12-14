@@ -53,6 +53,11 @@ import com.example.ui.icons.rounded.Palette
 import com.example.ui.icons.rounded.TableView
 import com.example.ui.viewmodel.ReminderUiState
 import com.example.ui.icons.rounded.QrCode2
+import com.example.domain.LUNCH_START
+import com.example.domain.LUNCH_END
+import com.example.domain.DINNER_START
+import com.example.domain.DINNER_END
+import com.example.ui.icons.rounded.QrCodeScanner
 import com.example.update.AvailableUpdate
 import java.time.LocalDate
 
@@ -66,7 +71,7 @@ fun SettingsScreen(
     versionName: String,
     today: LocalDate,
     onToggleReminders: (Boolean) -> Unit,
-    onReminderTime: (Meal, java.time.LocalTime) -> Unit,
+    onReminderTime: (Meal, java.time.LocalTime?) -> Unit,
     onRequestPermission: () -> Unit,
     onTestNotification: () -> Unit,
     onThemeMode: (ThemeMode) -> Unit,
@@ -82,6 +87,8 @@ fun SettingsScreen(
     onShareApp: () -> Unit,
     hasQr: Boolean,
     onShowQr: () -> Unit,
+    autoOpenQr: Boolean,
+    onAutoOpenQr: (Boolean) -> Unit,
 ) {
     var editing by remember { mutableStateOf<Meal?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -102,6 +109,23 @@ fun SettingsScreen(
                     if (hasQr) "Salvo. Toque para mostrar, trocar ou remover." else "Ainda não adicionado. Toque para ler da câmera ou de uma foto.",
                     Icons.Rounded.QrCode2, onClick = onShowQr
                 )
+                Divider()
+                Row(
+                    title = "Abrir no QR code",
+                    subtitle = "Ao abrir o app das ${formatTime(LUNCH_START)} às ${formatTime(LUNCH_END)} ou das " +
+                        "${formatTime(DINNER_START)} às ${formatTime(DINNER_END)}, se a refeição ainda não foi registrada",
+                    icon = Icons.Rounded.QrCodeScanner,
+                    enabled = hasQr,
+                    onClick = { onAutoOpenQr(!autoOpenQr) },
+                    trailing = {
+                        Switch(
+                            checked = autoOpenQr && hasQr,
+                            onCheckedChange = onAutoOpenQr,
+                            enabled = hasQr,
+                            modifier = Modifier.testTag("auto_open_qr")
+                        )
+                    }
+                )
             }
         }
 
@@ -113,6 +137,7 @@ fun SettingsScreen(
                     subtitle = when {
                         !reminders.enabled -> "Desativados"
                         !hasNotificationPermission -> "Sem permissão de notificação. Toque para permitir."
+                        !reminders.lunchOn && !reminders.dinnerOn -> "Nenhuma refeição com lembrete"
                         reminders.next != null -> "Próximo: ${formatNextReminder(reminders.next, today)}"
                         else -> "Ativados"
                     },
@@ -128,10 +153,9 @@ fun SettingsScreen(
                 )
                 Divider()
                 Meal.entries.forEach { meal ->
-                    val time = if (meal == Meal.LUNCH) reminders.lunchTime else reminders.dinnerTime
                     Row(
                         title = "Pergunta do ${meal.label.lowercase()}",
-                        subtitle = formatTime(time),
+                        subtitle = if (reminders.isOn(meal)) formatTime(reminders.time(meal)) else "Sem lembrete",
                         icon = mealVisual(meal).icon,
                         enabled = reminders.enabled,
                         onClick = { editing = meal }
@@ -243,9 +267,10 @@ fun SettingsScreen(
     editing?.let { meal ->
         TimePickerDialog(
             title = "Horário da pergunta do ${meal.label.lowercase()}",
-            initial = if (meal == Meal.LUNCH) reminders.lunchTime else reminders.dinnerTime,
+            initial = reminders.time(meal),
             onDismiss = { editing = null },
-            onConfirm = { onReminderTime(meal, it); editing = null }
+            onConfirm = { onReminderTime(meal, it); editing = null },
+            onNone = { onReminderTime(meal, null); editing = null }
         )
     }
     if (confirmClear) {

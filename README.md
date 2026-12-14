@@ -23,11 +23,11 @@ Requisito: Android 7.0 ou mais recente.
 
 ## Funções
 
-- **QR code da carteirinha:** leia o QR code da carteirinha com a câmera ou de uma foto (vale print da Google Carteira). O app guarda o conteúdo e redesenha o código nítido, em tela cheia, com o brilho no máximo enquanto ele está aberto. Na mesma tela, "Almoço" ou "Jantar" registra a refeição e fecha. Também abre pressionando e segurando o ícone do app → *QR code*.
+- **QR code da carteirinha:** leia o QR code da carteirinha com a câmera ou de uma foto (vale print da Google Carteira). O app guarda o conteúdo e redesenha o código nítido, em tela cheia, com o brilho no máximo enquanto ele está aberto. Na mesma tela, "Almoço" ou "Jantar" registra a refeição e fecha. Também abre pressionando e segurando o ícone do app → *QR code*. Opcionalmente, o app abre direto no QR code no horário do almoço (10h–15h) ou do jantar (16h30–21h), se essa refeição ainda não foi registrada.
 - **Início:** cartão com o saldo e uma estimativa de quantos dias úteis ele cobre, calculada pelo seu ritmo das últimas 4 semanas. Botões de almoço e jantar mostram se a refeição do dia já foi registrada. Atalhos para recarregar, lançar uma refeição esquecida (com data) e corrigir o saldo.
 - **Histórico:** calendário mensal. A metade esquerda do anel marca o almoço (âmbar), a direita marca o jantar (anil); o anel completo significa as duas refeições e o ponto verde, uma recarga. Abaixo, a lista do mês ou do dia escolhido. Tocar num registro abre os detalhes e a opção de excluí-lo.
 - **Estatísticas:** gráfico dos últimos 6 meses e um cartão por mês com almoços, jantares, recargas e média semanal. Correções de saldo aparecem à parte e não entram nos totais.
-- **Ajustes:** lembretes nos dias úteis em horário configurável (padrão: 14h e 20h); tema claro, escuro ou do sistema; cores do sistema (Material You); backup e restauração (.json); exportação de planilha (.csv); apagar dados.
+- **Ajustes:** lembretes nos dias úteis, com horário próprio para cada refeição (padrão: 14h e 20h) ou "sem lembrete" para uma delas; tema claro, escuro ou do sistema; cores do sistema (Material You); backup e restauração (.json); exportação de planilha (.csv); apagar dados.
 
 ## Regras do saldo
 

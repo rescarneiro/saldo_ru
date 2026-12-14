@@ -42,7 +42,7 @@ class ScreenshotTest {
 
     @After fun tearDown() { if (::db.isInitialized) db.close() }
 
-    private fun launch(dark: Boolean = false, withData: Boolean = true, balanceOverride: Int? = null, update: com.example.update.AvailableUpdate? = null, qr: String? = null) {
+    private fun launch(dark: Boolean = false, withData: Boolean = true, balanceOverride: Int? = null, update: com.example.update.AvailableUpdate? = null, qr: String? = null, dinnerOff: Boolean = false) {
         if (dark) RuntimeEnvironment.setQualifiers("+night")
         val app = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
@@ -57,6 +57,8 @@ class ScreenshotTest {
         settings.setThemeMode(ThemeMode.SYSTEM)
         settings.lastUpdateCheck = System.currentTimeMillis() // sem acesso à rede nos testes
         settings.setQrContent(qr)
+        settings.setMealReminder(com.example.data.model.Meal.LUNCH, java.time.LocalTime.of(14, 0))
+        settings.setMealReminder(com.example.data.model.Meal.DINNER, if (dinnerOff) null else java.time.LocalTime.of(20, 0))
         val vm = TicketViewModel(app, repo, settings)
         update?.let { vm.setAvailableUpdateForTest(it) }
         compose.setContent { MyApplicationTheme(themeMode = ThemeMode.SYSTEM) { AppRoot(vm) } }
@@ -112,6 +114,15 @@ class ScreenshotTest {
 
     @Test fun qr_code_dark() {
         launch(dark = true, qr = "2026001234"); compose.onNodeWithTag("qr_button").performClick(); shot("16_qr_codigo_escuro")
+    }
+
+    @Test fun settings_dinner_off() {
+        launch(qr = "2026001234", dinnerOff = true); compose.onNodeWithTag("settings_button").performClick(); shot("17_ajustes_sem_jantar")
+    }
+
+    @Test fun time_picker_none() {
+        launch(); compose.onNodeWithTag("settings_button").performClick()
+        compose.onNodeWithText("Pergunta do jantar").performClick(); shot("18_relogio_sem_lembrete")
     }
 
     @Test fun past_meal_dialog() {

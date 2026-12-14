@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.example.data.model.Meal
 import java.time.LocalTime
 
 enum class ThemeMode(val label: String) { SYSTEM("Sistema"), LIGHT("Claro"), DARK("Escuro") }
@@ -20,6 +21,17 @@ class AppSettings private constructor(private val prefs: SharedPreferences) {
 
     private val _dinnerTime = MutableStateFlow(readTime(KEY_DINNER_TIME, DEFAULT_DINNER))
     val dinnerTime: StateFlow<LocalTime> = _dinnerTime.asStateFlow()
+
+    private val _lunchReminderOn = MutableStateFlow(prefs.getBoolean(KEY_LUNCH_ON, true))
+    /** false = almoço "sem lembrete" (o horário escolhido fica guardado para quando religar). */
+    val lunchReminderOn: StateFlow<Boolean> = _lunchReminderOn.asStateFlow()
+
+    private val _dinnerReminderOn = MutableStateFlow(prefs.getBoolean(KEY_DINNER_ON, true))
+    val dinnerReminderOn: StateFlow<Boolean> = _dinnerReminderOn.asStateFlow()
+
+    private val _autoOpenQr = MutableStateFlow(prefs.getBoolean(KEY_AUTO_OPEN_QR, true))
+    /** Abrir direto no QR code no horário de uma refeição ainda não registrada. */
+    val autoOpenQr: StateFlow<Boolean> = _autoOpenQr.asStateFlow()
 
     private val _themeMode = MutableStateFlow(
         runCatching { ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "") }.getOrDefault(ThemeMode.SYSTEM)
@@ -64,6 +76,31 @@ class AppSettings private constructor(private val prefs: SharedPreferences) {
         prefs.edit().putInt(KEY_DINNER_TIME, t.hour * 60 + t.minute).apply(); _dinnerTime.value = t
     }
 
+    /** Horário do lembrete da refeição, ou null se ela está "sem lembrete". */
+    fun reminderTime(meal: Meal): LocalTime? = when (meal) {
+        Meal.LUNCH -> _lunchTime.value.takeIf { _lunchReminderOn.value }
+        Meal.DINNER -> _dinnerTime.value.takeIf { _dinnerReminderOn.value }
+    }
+
+    /** Define o horário do lembrete de uma refeição; null = sem lembrete. */
+    fun setMealReminder(meal: Meal, time: LocalTime?) {
+        val on = time != null
+        when (meal) {
+            Meal.LUNCH -> {
+                time?.let(::setLunchTime)
+                prefs.edit().putBoolean(KEY_LUNCH_ON, on).apply(); _lunchReminderOn.value = on
+            }
+            Meal.DINNER -> {
+                time?.let(::setDinnerTime)
+                prefs.edit().putBoolean(KEY_DINNER_ON, on).apply(); _dinnerReminderOn.value = on
+            }
+        }
+    }
+
+    fun setAutoOpenQr(v: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_OPEN_QR, v).apply(); _autoOpenQr.value = v
+    }
+
     fun setThemeMode(m: ThemeMode) {
         prefs.edit().putString(KEY_THEME, m.name).apply(); _themeMode.value = m
     }
@@ -85,6 +122,9 @@ class AppSettings private constructor(private val prefs: SharedPreferences) {
         private const val KEY_DYNAMIC = "dynamic_color"
         private const val KEY_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_QR = "card_qr_content"
+        private const val KEY_LUNCH_ON = "lunch_reminder_on"
+        private const val KEY_DINNER_ON = "dinner_reminder_on"
+        private const val KEY_AUTO_OPEN_QR = "auto_open_qr"
         private const val KEY_LAST_UPDATE_CHECK = "last_update_check"
         private const val KEY_DISMISSED_UPDATE = "dismissed_update_version"
         val DEFAULT_LUNCH: LocalTime = LocalTime.of(14, 0)

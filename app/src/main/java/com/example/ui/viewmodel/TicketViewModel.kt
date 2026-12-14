@@ -67,7 +67,12 @@ data class ReminderUiState(
     val dinnerTime: LocalTime,
     val next: LocalDateTime?,
     val exactAlarms: Boolean,
-)
+    val lunchOn: Boolean = true,
+    val dinnerOn: Boolean = true,
+) {
+    fun isOn(meal: Meal) = if (meal == Meal.LUNCH) lunchOn else dinnerOn
+    fun time(meal: Meal) = if (meal == Meal.LUNCH) lunchTime else dinnerTime
+}
 
 /** Confirmações exigidas antes de registrar uma refeição. */
 sealed interface MealPrompt {
@@ -98,14 +103,24 @@ class TicketViewModel(
     private val now = MutableStateFlow(LocalDateTime.now(zone))
 
     val reminders: StateFlow<ReminderUiState> = combine(
-        settings.remindersEnabled, settings.lunchTime, settings.dinnerTime, now
-    ) { enabled, lunch, dinner, current ->
+        settings.remindersEnabled, settings.lunchTime, settings.dinnerTime,
+        settings.lunchReminderOn, settings.dinnerReminderOn, now
+    ) { values ->
+        val enabled = values[0] as Boolean
+        val lunch = values[1] as LocalTime
+        val dinner = values[2] as LocalTime
+        val lunchOn = values[3] as Boolean
+        val dinnerOn = values[4] as Boolean
+        val current = values[5] as LocalDateTime
+        val active = listOfNotNull(lunch.takeIf { lunchOn }, dinner.takeIf { dinnerOn })
         ReminderUiState(
             enabled = enabled,
             lunchTime = lunch,
             dinnerTime = dinner,
-            next = if (enabled) nextReminder(current, listOf(lunch, dinner)) else null,
-            exactAlarms = AlarmScheduler.canScheduleExact(getApplication())
+            next = if (enabled) nextReminder(current, active) else null,
+            exactAlarms = AlarmScheduler.canScheduleExact(getApplication()),
+            lunchOn = lunchOn,
+            dinnerOn = dinnerOn,
         )
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5000),
@@ -287,12 +302,18 @@ class TicketViewModel(
         refreshClock()
     }
 
-    fun setReminderTime(meal: Meal, time: LocalTime) {
-        if (meal == Meal.LUNCH) settings.setLunchTime(time) else settings.setDinnerTime(time)
+    /** Horário do lembrete de uma refeição; null = sem lembrete. */
+    fun setReminderTime(meal: Meal, time: LocalTime?) {
+        settings.setMealReminder(meal, time)
         AlarmScheduler.sync(getApplication())
         refreshClock()
-        viewModelScope.launch { _events.send(UiEvent.Message("Lembrete de ${meal.label.lowercase()} às ${formatTime(time)}")) }
+        val text = if (time != null) "Lembrete do ${meal.label.lowercase()} às ${formatTime(time)}"
+        else "${meal.label} sem lembrete"
+        viewModelScope.launch { _events.send(UiEvent.Message(text)) }
     }
+
+    val autoOpenQr: StateFlow<Boolean> = settings.autoOpenQr
+    fun setAutoOpenQr(v: Boolean) = settings.setAutoOpenQr(v)
 
     fun permissionAsked(): Boolean = settings.notificationPermissionAsked
     fun markPermissionAsked() { settings.notificationPermissionAsked = true }

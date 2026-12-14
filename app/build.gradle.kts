@@ -26,8 +26,8 @@ android {
     applicationId = "com.saldoru.app"
     minSdk = 24
     targetSdk = 36
-    versionCode = 2
-    versionName = "1.1"
+    versionCode = 3
+    versionName = "1.2"
     // Repositório público onde as novas versões são publicadas (GitHub Releases).
     buildConfigField("String", "UPDATE_REPO", "\"rescarneiro/saldo_ru\"")
 

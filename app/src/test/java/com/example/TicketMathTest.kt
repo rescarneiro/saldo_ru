@@ -81,13 +81,13 @@ class TicketMathTest {
     }
 
     @Test fun `horario das refeicoes`() {
-        assertNull(mealWindowAt(LocalTime.of(9, 59)))
-        assertEquals(Meal.LUNCH, mealWindowAt(LocalTime.of(10, 0)))
-        assertEquals(Meal.LUNCH, mealWindowAt(LocalTime.of(14, 59)))
-        assertNull(mealWindowAt(LocalTime.of(15, 0)))
-        assertNull(mealWindowAt(LocalTime.of(16, 29)))
-        assertEquals(Meal.DINNER, mealWindowAt(LocalTime.of(16, 30)))
-        assertEquals(Meal.DINNER, mealWindowAt(LocalTime.of(20, 59)))
-        assertNull(mealWindowAt(LocalTime.of(21, 0)))
+        assertNull(mealWindowAt(LocalTime.of(10, 59)))
+        assertEquals(Meal.LUNCH, mealWindowAt(LocalTime.of(11, 0)))
+        assertEquals(Meal.LUNCH, mealWindowAt(LocalTime.of(13, 59)))
+        assertNull(mealWindowAt(LocalTime.of(14, 0)))
+        assertNull(mealWindowAt(LocalTime.of(17, 29)))
+        assertEquals(Meal.DINNER, mealWindowAt(LocalTime.of(17, 30)))
+        assertEquals(Meal.DINNER, mealWindowAt(LocalTime.of(19, 59)))
+        assertNull(mealWindowAt(LocalTime.of(20, 0)))
     }
 }

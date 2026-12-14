@@ -2,4 +2,6 @@
     <string name="app_name">Saldo RU</string>
     <string name="shortcut_qr_short">QR code</string>
     <string name="shortcut_qr_long">Mostrar QR code da carteirinha</string>
+    <string name="widget_title">Saldo RU</string>
+    <string name="widget_description">Saldo de tickets e atalho para o QR code</string>
 </resources>

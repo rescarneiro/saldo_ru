@@ -18,6 +18,7 @@ import com.example.data.model.Meal
 object Notifications {
     const val CHANNEL_REMINDERS = "ru_reminders"
     const val CHANNEL_UPDATES = "ru_updates"
+    const val CHANNEL_ALERTS = "ru_alerts"
 
     const val ACTION_YES = "YES_CONSUMED"
     const val ACTION_NO = "NO_CONSUMED"
@@ -26,6 +27,7 @@ object Notifications {
     const val EXTRA_LOG_ID = "LOG_ID"
 
     private const val ID_RESULT = 103
+    private const val ID_LOW_BALANCE = 104
     fun promptId(meal: Meal) = if (meal == Meal.LUNCH) 101 else 102
 
     fun hasPermission(context: Context): Boolean =
@@ -43,6 +45,10 @@ object Notifications {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_UPDATES, "Confirmações de saldo", NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = "Confirma o registro feito pela notificação e mostra o saldo" }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ALERTS, "Saldo baixo", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Avisa quando restam poucos tickets" }
         )
     }
 
@@ -97,6 +103,40 @@ object Notifications {
         }
         notifySafely(context, ID_RESULT, b.build())
     }
+
+    /** Aviso de saldo baixo. Atualizações seguintes substituem o aviso sem tocar de novo. */
+    fun showLowBalance(context: Context, balance: Int) {
+        if (!hasPermission(context)) return
+        ensureChannels(context)
+        val title = when {
+            balance < 0 -> "Saldo negativo: −${-balance}"
+            balance == 0 -> "Seus tickets acabaram"
+            balance == 1 -> "Resta 1 ticket"
+            else -> "Restam $balance tickets"
+        }
+        val text = when {
+            balance <= 0 -> "Recarregue antes da próxima refeição. Toque para registrar a recarga."
+            balance == 1 -> "Dá para mais uma refeição. Toque para registrar a recarga."
+            else -> "Dá para mais $balance refeições. Toque para registrar a recarga."
+        }
+        val open = PendingIntent.getActivity(
+            context, 201,
+            Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_RECHARGE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val n = NotificationCompat.Builder(context, CHANNEL_ALERTS)
+            .setSmallIcon(R.drawable.ic_stat_ticket)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .build()
+        notifySafely(context, ID_LOW_BALANCE, n)
+    }
+
+    fun cancelLowBalance(context: Context) = NotificationManagerCompat.from(context).cancel(ID_LOW_BALANCE)
 
     fun cancelPrompt(context: Context, meal: Meal) = NotificationManagerCompat.from(context).cancel(promptId(meal))
     fun cancelResult(context: Context) = NotificationManagerCompat.from(context).cancel(ID_RESULT)

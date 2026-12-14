@@ -6,6 +6,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.example.data.model.Meal
+import com.example.domain.RuSchedule
+import com.example.domain.WEEKDAYS
+import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalTime
 
 enum class ThemeMode(val label: String) { SYSTEM("Sistema"), LIGHT("Claro"), DARK("Escuro") }
@@ -32,6 +36,44 @@ class AppSettings private constructor(private val prefs: SharedPreferences) {
     private val _autoOpenQr = MutableStateFlow(prefs.getBoolean(KEY_AUTO_OPEN_QR, true))
     /** Abrir direto no QR code no horário de uma refeição ainda não registrada. */
     val autoOpenQr: StateFlow<Boolean> = _autoOpenQr.asStateFlow()
+
+    private val _schedule = MutableStateFlow(readSchedule())
+    /** Dias em que a pessoa vai ao RU e pausa (recesso, feriado). */
+    val schedule: StateFlow<RuSchedule> = _schedule.asStateFlow()
+
+    fun setReminderDays(days: Set<DayOfWeek>) {
+        prefs.edit().putString(KEY_DAYS, days.map { it.value }.sorted().joinToString(",")).apply()
+        _schedule.value = _schedule.value.copy(days = days)
+    }
+
+    /** Pausa com as duas datas incluídas; null em [start] remove a pausa. */
+    fun setPause(start: LocalDate?, end: LocalDate?) {
+        prefs.edit().apply {
+            if (start == null || end == null) { remove(KEY_PAUSE_START); remove(KEY_PAUSE_END) }
+            else { putString(KEY_PAUSE_START, start.toString()); putString(KEY_PAUSE_END, end.toString()) }
+        }.apply()
+        _schedule.value = _schedule.value.copy(pauseStart = start?.takeIf { end != null }, pauseEnd = end?.takeIf { start != null })
+    }
+
+    private fun readSchedule(): RuSchedule {
+        val days = prefs.getString(KEY_DAYS, null)?.split(',')?.mapNotNull { it.toIntOrNull() }
+            ?.filter { it in 1..7 }?.map { DayOfWeek.of(it) }?.toSet() ?: WEEKDAYS
+        fun date(key: String) = prefs.getString(key, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        return RuSchedule(days, date(KEY_PAUSE_START), date(KEY_PAUSE_END))
+    }
+
+    private val _lowBalanceAlert = MutableStateFlow(prefs.getBoolean(KEY_LOW_BALANCE, true))
+    /** Notificação quando o saldo chega a [LOW_BALANCE] tickets ou menos. */
+    val lowBalanceAlert: StateFlow<Boolean> = _lowBalanceAlert.asStateFlow()
+
+    fun setLowBalanceAlert(v: Boolean) {
+        prefs.edit().putBoolean(KEY_LOW_BALANCE, v).apply(); _lowBalanceAlert.value = v
+    }
+
+    /** Boas-vindas já concluídas (ou dispensadas por quem já usava o app). */
+    var onboardingDone: Boolean
+        get() = prefs.getBoolean(KEY_ONBOARDING, false)
+        set(value) = prefs.edit().putBoolean(KEY_ONBOARDING, value).apply()
 
     private val _themeMode = MutableStateFlow(
         runCatching { ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "") }.getOrDefault(ThemeMode.SYSTEM)
@@ -122,6 +164,12 @@ class AppSettings private constructor(private val prefs: SharedPreferences) {
         private const val KEY_DYNAMIC = "dynamic_color"
         private const val KEY_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_QR = "card_qr_content"
+        private const val KEY_DAYS = "reminder_days"
+        private const val KEY_PAUSE_START = "pause_start"
+        private const val KEY_PAUSE_END = "pause_end"
+        private const val KEY_LOW_BALANCE = "low_balance_alert"
+        private const val KEY_ONBOARDING = "onboarding_done"
+        const val LOW_BALANCE = 2
         private const val KEY_LUNCH_ON = "lunch_reminder_on"
         private const val KEY_DINNER_ON = "dinner_reminder_on"
         private const val KEY_AUTO_OPEN_QR = "auto_open_qr"

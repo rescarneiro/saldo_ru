@@ -42,6 +42,18 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <receiver
+            android:name=".widget.BalanceWidget"
+            android:exported="false"
+            android:label="@string/widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_balance_info" />
+        </receiver>
+
         <!-- Pede ao Google Play que baixe o leitor de QR junto com a instalação do app -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"

@@ -118,11 +118,11 @@ fun weekdaysCovered(balance: Int, rate: Double?): Int? =
     if (rate == null || rate <= 0.0 || balance <= 0) null else floor(balance / rate).toInt()
 
 /** Próximo horário de lembrete (somente segunda a sexta) estritamente depois de [now]. */
-fun nextReminder(now: LocalDateTime, times: List<LocalTime>): LocalDateTime? {
-    if (times.isEmpty()) return null
+fun nextReminder(now: LocalDateTime, times: List<LocalTime>, schedule: RuSchedule = RuSchedule()): LocalDateTime? {
+    if (times.isEmpty() || schedule.days.isEmpty()) return null
     var day = now.toLocalDate()
-    repeat(8) {
-        if (day.isWeekday()) {
+    repeat(400) { // cobre pausas longas (recesso)
+        if (schedule.isRuDay(day)) {
             times.sorted().map { day.atTime(it) }.firstOrNull { it.isAfter(now) }?.let { return it }
         }
         day = day.plusDays(1)
@@ -131,19 +131,41 @@ fun nextReminder(now: LocalDateTime, times: List<LocalTime>): LocalDateTime? {
 }
 
 /**
- * Refeição cujo horário de funcionamento inclui [time], ou null fora dos dois horários.
- * Almoço das 10h às 15h; jantar das 16h30 às 21h (com folga em relação ao horário do RU).
+ * Dias em que a pessoa vai ao RU e uma pausa opcional (recesso, feriado, greve), com as duas
+ * datas incluídas. Vale para os lembretes e para a abertura automática no QR code.
  */
+data class RuSchedule(
+    val days: Set<DayOfWeek> = WEEKDAYS,
+    val pauseStart: LocalDate? = null,
+    val pauseEnd: LocalDate? = null,
+) {
+    fun isPaused(date: LocalDate): Boolean =
+        pauseStart != null && pauseEnd != null && !date.isBefore(pauseStart) && !date.isAfter(pauseEnd)
+
+    fun isRuDay(date: LocalDate): Boolean = date.dayOfWeek in days && !isPaused(date)
+
+    /** Pausa ainda relevante (não terminou antes de [today]). */
+    fun activePause(today: LocalDate): Pair<LocalDate, LocalDate>? =
+        if (pauseStart != null && pauseEnd != null && !pauseEnd.isBefore(today)) pauseStart to pauseEnd else null
+}
+
+/** Segunda a sexta (o RU não abre aos fins de semana). */
+val WEEKDAYS: Set<DayOfWeek> = setOf(
+    DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY
+)
+
+/** Refeição cujo horário de funcionamento do RU inclui [time], ou null fora dos dois horários. */
 fun mealWindowAt(time: LocalTime): Meal? = when {
     !time.isBefore(LUNCH_START) && time.isBefore(LUNCH_END) -> Meal.LUNCH
     !time.isBefore(DINNER_START) && time.isBefore(DINNER_END) -> Meal.DINNER
     else -> null
 }
 
-val LUNCH_START: LocalTime = LocalTime.of(10, 0)
-val LUNCH_END: LocalTime = LocalTime.of(15, 0)
-val DINNER_START: LocalTime = LocalTime.of(16, 30)
-val DINNER_END: LocalTime = LocalTime.of(21, 0)
+// Horário de funcionamento do RU.
+val LUNCH_START: LocalTime = LocalTime.of(11, 0)
+val LUNCH_END: LocalTime = LocalTime.of(14, 0)
+val DINNER_START: LocalTime = LocalTime.of(17, 30)
+val DINNER_END: LocalTime = LocalTime.of(20, 0)
 
 /** Próximo disparo de um horário diário (qualquer dia), estritamente depois de [now]. */
 fun nextDailyOccurrence(now: LocalDateTime, time: LocalTime): LocalDateTime {

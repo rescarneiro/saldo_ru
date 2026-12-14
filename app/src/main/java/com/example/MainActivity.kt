@@ -27,6 +27,8 @@ class MainActivity : ComponentActivity() {
 
     /** Conta os pedidos do atalho "QR code"; cada incremento abre a tela do código. */
     private val openQrRequest = mutableIntStateOf(0)
+    /** Pedidos vindos do aviso de saldo baixo: abre a recarga. */
+    private val rechargeRequest = mutableIntStateOf(0)
 
     private lateinit var settings: AppSettings
     private lateinit var repository: TicketRepository
@@ -52,7 +54,7 @@ class MainActivity : ComponentActivity() {
             val themeMode by vm.themeMode.collectAsStateWithLifecycle()
             val dynamicColor by vm.dynamicColor.collectAsStateWithLifecycle()
             MyApplicationTheme(themeMode = themeMode, dynamicColor = dynamicColor) {
-                AppRoot(vm, openQrRequest.intValue)
+                AppRoot(vm, openQrRequest.intValue, rechargeRequest.intValue)
             }
         }
     }
@@ -75,6 +77,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun maybeOpenQr() {
         if (!settings.autoOpenQr.value || settings.qrContent.value == null) return
+        if (!settings.schedule.value.isRuDay(LocalDate.now())) return
         val meal = mealWindowAt(LocalTime.now()) ?: return
         lifecycleScope.launch {
             if (repository.findMealOn(meal, LocalDate.now()) == null) openQrRequest.intValue++
@@ -87,11 +90,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        if (intent?.action == ACTION_SHOW_QR) openQrRequest.intValue++
+        when (intent?.action) {
+            ACTION_SHOW_QR -> openQrRequest.intValue++
+            ACTION_RECHARGE -> rechargeRequest.intValue++
+        }
     }
 
     companion object {
         const val ACTION_SHOW_QR = "com.example.action.SHOW_QR"
+        const val ACTION_RECHARGE = "com.example.action.RECHARGE"
 
         /** Voltar ao app depois de pelo menos 2 minutos fora conta como "abrir o app". */
         private const val AUTO_OPEN_AFTER_MS = 2 * 60 * 1000L

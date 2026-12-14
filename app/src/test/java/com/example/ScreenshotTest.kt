@@ -22,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -42,7 +43,7 @@ class ScreenshotTest {
 
     @After fun tearDown() { if (::db.isInitialized) db.close() }
 
-    private fun launch(dark: Boolean = false, withData: Boolean = true, balanceOverride: Int? = null, update: com.example.update.AvailableUpdate? = null, qr: String? = null, dinnerOff: Boolean = false) {
+    private fun launch(dark: Boolean = false, withData: Boolean = true, balanceOverride: Int? = null, update: com.example.update.AvailableUpdate? = null, qr: String? = null, dinnerOff: Boolean = false, onboarding: Boolean = false) {
         if (dark) RuntimeEnvironment.setQualifiers("+night")
         val app = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
@@ -57,12 +58,16 @@ class ScreenshotTest {
         settings.setThemeMode(ThemeMode.SYSTEM)
         settings.lastUpdateCheck = System.currentTimeMillis() // sem acesso à rede nos testes
         settings.setQrContent(qr)
+        settings.onboardingDone = !onboarding
+        settings.setReminderDays(com.example.domain.WEEKDAYS)
+        settings.setPause(null, null)
         settings.setMealReminder(com.example.data.model.Meal.LUNCH, java.time.LocalTime.of(14, 0))
         settings.setMealReminder(com.example.data.model.Meal.DINNER, if (dinnerOff) null else java.time.LocalTime.of(20, 0))
         val vm = TicketViewModel(app, repo, settings)
         update?.let { vm.setAvailableUpdateForTest(it) }
         compose.setContent { MyApplicationTheme(themeMode = ThemeMode.SYSTEM) { AppRoot(vm) } }
-        compose.waitUntil(5000) { runCatching { compose.onNodeWithTag("balance_card").assertExists(); true }.getOrDefault(false) }
+        val ready = if (onboarding) "onboarding" else "balance_card"
+        compose.waitUntil(5000) { runCatching { compose.onNodeWithTag(ready).assertExists(); true }.getOrDefault(false) }
         compose.waitForIdle()
     }
 
@@ -74,7 +79,7 @@ class ScreenshotTest {
 
     @Test fun home_light() { launch(); shot("01_inicio_claro") }
     @Test fun home_update() {
-        launch(update = com.example.update.AvailableUpdate("1.1", "", "https://example.invalid/app.apk", "https://example.invalid"))
+        launch(update = com.example.update.AvailableUpdate("1.3", "", "https://example.invalid/app.apk", "https://example.invalid"))
         shot("12_inicio_atualizacao")
     }
     @Test fun home_dark() { launch(dark = true); shot("02_inicio_escuro") }
@@ -123,6 +128,39 @@ class ScreenshotTest {
     @Test fun time_picker_none() {
         launch(); compose.onNodeWithTag("settings_button").performClick()
         compose.onNodeWithText("Pergunta do jantar").performClick(); shot("18_relogio_sem_lembrete")
+    }
+
+    @Test fun onboarding_steps() {
+        launch(withData = false, onboarding = true)
+        compose.onNodeWithTag("onboarding_balance").performTextInput("12")
+        shot("19_boas_vindas_1")
+        compose.onNodeWithTag("onboarding_next").performClick(); shot("20_boas_vindas_2")
+        compose.onNodeWithTag("onboarding_next").performClick(); shot("21_boas_vindas_3")
+    }
+
+    @Test fun pause_dialog() {
+        launch(); compose.onNodeWithTag("settings_button").performClick()
+        compose.onNodeWithText("Pausa (recesso, feriado)").performClick(); shot("22_pausa")
+    }
+
+    @Test fun widget() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val frame = android.widget.FrameLayout(app)
+        val v = com.example.widget.BalanceWidget.views(app, 7).apply(app, frame)
+        val density = app.resources.displayMetrics.density
+        v.measure(
+            android.view.View.MeasureSpec.makeMeasureSpec((300 * density).toInt(), android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec((90 * density).toInt(), android.view.View.MeasureSpec.EXACTLY)
+        )
+        v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+        // Fundo de "tela inicial" em volta do widget, para ver os cantos arredondados.
+        val pad = (16 * density).toInt()
+        val bmp = android.graphics.Bitmap.createBitmap(v.measuredWidth + 2 * pad, v.measuredHeight + 2 * pad, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        canvas.drawColor(0xFFDCE3EE.toInt())
+        canvas.translate(pad.toFloat(), pad.toFloat())
+        v.draw(canvas)
+        bmp.captureRoboImage("src/test/screenshots/23_widget.png")
     }
 
     @Test fun past_meal_dialog() {

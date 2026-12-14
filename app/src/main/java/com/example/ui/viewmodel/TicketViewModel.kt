@@ -15,6 +15,7 @@ import com.example.data.repository.TicketRepository
 import com.example.data.settings.AppSettings
 import com.example.data.settings.ThemeMode
 import com.example.domain.DayActivity
+import com.example.domain.RuSchedule
 import com.example.domain.MonthlyStats
 import com.example.domain.activityByDay
 import com.example.domain.localDate
@@ -69,6 +70,7 @@ data class ReminderUiState(
     val exactAlarms: Boolean,
     val lunchOn: Boolean = true,
     val dinnerOn: Boolean = true,
+    val schedule: RuSchedule = RuSchedule(),
 ) {
     fun isOn(meal: Meal) = if (meal == Meal.LUNCH) lunchOn else dinnerOn
     fun time(meal: Meal) = if (meal == Meal.LUNCH) lunchTime else dinnerTime
@@ -104,7 +106,7 @@ class TicketViewModel(
 
     val reminders: StateFlow<ReminderUiState> = combine(
         settings.remindersEnabled, settings.lunchTime, settings.dinnerTime,
-        settings.lunchReminderOn, settings.dinnerReminderOn, now
+        settings.lunchReminderOn, settings.dinnerReminderOn, now, settings.schedule
     ) { values ->
         val enabled = values[0] as Boolean
         val lunch = values[1] as LocalTime
@@ -112,15 +114,17 @@ class TicketViewModel(
         val lunchOn = values[3] as Boolean
         val dinnerOn = values[4] as Boolean
         val current = values[5] as LocalDateTime
+        val schedule = values[6] as RuSchedule
         val active = listOfNotNull(lunch.takeIf { lunchOn }, dinner.takeIf { dinnerOn })
         ReminderUiState(
             enabled = enabled,
             lunchTime = lunch,
             dinnerTime = dinner,
-            next = if (enabled) nextReminder(current, active) else null,
+            next = if (enabled) nextReminder(current, active, schedule) else null,
             exactAlarms = AlarmScheduler.canScheduleExact(getApplication()),
             lunchOn = lunchOn,
             dinnerOn = dinnerOn,
+            schedule = schedule,
         )
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5000),
@@ -129,6 +133,18 @@ class TicketViewModel(
 
     val themeMode: StateFlow<ThemeMode> = settings.themeMode
     val dynamicColor: StateFlow<Boolean> = settings.dynamicColor
+
+    init {
+        // Widget e aviso de saldo baixo acompanham qualquer mudança feita no app.
+        viewModelScope.launch {
+            var previous: Int? = null
+            repository.logs.collect { logs ->
+                val balance = logs.firstOrNull()?.balanceAfter ?: 0
+                if (balance != previous) com.example.BalanceSync.onChanged(getApplication(), previous, balance)
+                previous = balance
+            }
+        }
+    }
 
     private val _mealPrompt = MutableStateFlow<MealPrompt?>(null)
     val mealPrompt: StateFlow<MealPrompt?> = _mealPrompt.asStateFlow()
@@ -273,6 +289,14 @@ class TicketViewModel(
         _events.send(UiEvent.Message("+$amount tickets · saldo ${repository.currentBalance()}", undoLogId = log.id))
     }
 
+    /** Saldo informado nas boas-vindas (sem mensagem na tela). */
+    fun setInitialBalance(target: Int) = viewModelScope.launch {
+        if (target != repository.currentBalance()) repository.setBalance(target, "Saldo inicial")
+    }
+
+    val onboardingDone: Boolean get() = settings.onboardingDone
+    fun finishOnboarding() { settings.onboardingDone = true }
+
     fun setBalance(target: Int, reason: String) = viewModelScope.launch {
         val log = repository.setBalance(target, reason.trim())
         _events.send(UiEvent.Message("Saldo corrigido para $target", undoLogId = log.id))
@@ -310,6 +334,26 @@ class TicketViewModel(
         val text = if (time != null) "Lembrete do ${meal.label.lowercase()} às ${formatTime(time)}"
         else "${meal.label} sem lembrete"
         viewModelScope.launch { _events.send(UiEvent.Message(text)) }
+    }
+
+    fun setReminderDays(days: Set<java.time.DayOfWeek>) {
+        settings.setReminderDays(days)
+        refreshClock()
+    }
+
+    fun setPause(start: LocalDate?, end: LocalDate?) {
+        settings.setPause(start, end)
+        refreshClock()
+        val text = if (start != null && end != null)
+            "Pausa de ${com.example.ui.format.formatShortDate(start)} a ${com.example.ui.format.formatShortDate(end)}"
+        else "Pausa removida"
+        viewModelScope.launch { _events.send(UiEvent.Message(text)) }
+    }
+
+    val lowBalanceAlert: StateFlow<Boolean> = settings.lowBalanceAlert
+    fun setLowBalanceAlert(v: Boolean) {
+        settings.setLowBalanceAlert(v)
+        if (!v) com.example.notification.Notifications.cancelLowBalance(getApplication())
     }
 
     val autoOpenQr: StateFlow<Boolean> = settings.autoOpenQr

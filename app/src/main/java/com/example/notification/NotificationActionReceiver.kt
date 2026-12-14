@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.example.BalanceSync
 import com.example.data.local.TicketDatabase
 import com.example.data.model.Meal
 import com.example.data.repository.TicketRepository
@@ -48,8 +49,10 @@ class NotificationActionReceiver : BroadcastReceiver() {
             )
             return
         }
+        val before = repo.currentBalance()
         val log = repo.addMeal(meal, notes = "Pela notificação")
         val balance = repo.currentBalance()
+        BalanceSync.onChanged(context, before, balance)
         val text = when {
             balance < 0 -> "Saldo negativo: $balance. Registre a recarga que faltou ou corrija o saldo."
             balance <= 2 -> "Saldo baixo: $balance ${if (balance == 1) "ticket" else "tickets"}. Hora de recarregar."
@@ -60,10 +63,11 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
     private suspend fun undo(context: Context, meal: Meal, id: Int) {
         val repo = TicketRepository(TicketDatabase.getInstance(context))
+        val before = repo.currentBalance()
         if (repo.delete(id) != null) {
-            Notifications.showResult(
-                context, meal, "Registro desfeito", "Saldo atual: ${repo.currentBalance()} tickets."
-            )
+            val after = repo.currentBalance()
+            BalanceSync.onChanged(context, before, after)
+            Notifications.showResult(context, meal, "Registro desfeito", "Saldo atual: $after tickets.")
         }
     }
 

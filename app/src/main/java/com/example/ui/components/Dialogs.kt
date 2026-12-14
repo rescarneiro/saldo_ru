@@ -19,6 +19,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import com.example.ui.format.formatShortDate
+import androidx.compose.material3.rememberDateRangePickerState
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -306,6 +309,74 @@ fun TimePickerDialog(
             }
         }
     )
+}
+
+/** Escolha do período de pausa dos lembretes (recesso, feriado, greve), com as duas datas incluídas. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PauseDialog(
+    today: LocalDate,
+    current: Pair<LocalDate, LocalDate>?,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate, LocalDate) -> Unit,
+    onRemove: () -> Unit,
+) {
+    fun LocalDate.utc() = atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
+    fun Long.date() = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+    val todayUtc = today.utc()
+    val state = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = current?.first?.utc(),
+        initialSelectedEndDateMillis = current?.second?.utc(),
+        initialDisplayedMonthMillis = (current?.first ?: today).utc(),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayUtc
+            override fun isSelectableYear(year: Int) = year >= today.year
+        }
+    )
+    val start = state.selectedStartDateMillis?.date()
+    val end = state.selectedEndDateMillis?.date() ?: start
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = { onConfirm(start!!, end!!) }, enabled = start != null) { Text("Pausar") }
+        },
+        dismissButton = {
+            Row {
+                if (current != null) TextButton(onClick = onRemove) { Text("Remover pausa") }
+                TextButton(onClick = onDismiss) { Text("Cancelar") }
+            }
+        }
+    ) {
+        DateRangePicker(
+            state = state,
+            showModeToggle = false,
+            modifier = Modifier.weight(1f),
+            title = {
+                Text(
+                    "Pausar lembretes (recesso, feriado)",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)
+                )
+            },
+            headline = {
+                Column(Modifier.padding(start = 24.dp, end = 12.dp, bottom = 12.dp)) {
+                    Text(
+                        when {
+                            start == null -> "Escolha o primeiro dia"
+                            end == null || end == start -> formatShortDate(start)
+                            else -> "${formatShortDate(start)} a ${formatShortDate(end)}"
+                        },
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    Text(
+                        "Sem lembretes nem abertura no QR code nesses dias. Para um dia só, toque nele uma vez.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        )
+    }
 }
 
 /** Detalhes de um lançamento, com opção de excluir. */

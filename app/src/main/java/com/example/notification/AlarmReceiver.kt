@@ -7,7 +7,7 @@ import android.util.Log
 import com.example.data.local.TicketDatabase
 import com.example.data.model.Meal
 import com.example.data.repository.TicketRepository
-import com.example.domain.isWeekday
+import com.example.data.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -30,8 +30,8 @@ class AlarmReceiver : BroadcastReceiver() {
                     return@launch
                 }
                 val today = LocalDate.now()
-                if (!today.isWeekday()) {
-                    Log.d(TAG, "Fim de semana: lembrete de ${meal.label} ignorado")
+                if (!AppSettings.getInstance(context).schedule.value.isRuDay(today)) {
+                    Log.d(TAG, "Dia sem RU (fim de semana, dia não escolhido ou pausa): lembrete ignorado")
                     return@launch
                 }
                 val repo = TicketRepository(TicketDatabase.getInstance(context))

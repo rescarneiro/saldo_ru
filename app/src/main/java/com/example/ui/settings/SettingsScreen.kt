@@ -58,6 +58,21 @@ import com.example.domain.LUNCH_END
 import com.example.domain.DINNER_START
 import com.example.domain.DINNER_END
 import com.example.ui.icons.rounded.QrCodeScanner
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.util.Locale
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.text.style.TextAlign
+import com.example.domain.WEEKDAYS
+import com.example.ui.components.PauseDialog
+import com.example.ui.format.formatShortDate
+import com.example.ui.icons.rounded.EventBusy
+import com.example.ui.icons.rounded.ConfirmationNumber
+import com.example.data.settings.AppSettings
+import com.example.ui.icons.rounded.Feedback
 import com.example.update.AvailableUpdate
 import java.time.LocalDate
 
@@ -89,9 +104,16 @@ fun SettingsScreen(
     onShowQr: () -> Unit,
     autoOpenQr: Boolean,
     onAutoOpenQr: (Boolean) -> Unit,
+    onReminderDays: (Set<DayOfWeek>) -> Unit,
+    onPause: (LocalDate?, LocalDate?) -> Unit,
+    lowBalanceAlert: Boolean,
+    onLowBalanceAlert: (Boolean) -> Unit,
+    onFeedback: () -> Unit,
 ) {
     var editing by remember { mutableStateOf<Meal?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
+    var editingPause by remember { mutableStateOf(false) }
+    val pause = reminders.schedule.activePause(today)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -133,11 +155,12 @@ fun SettingsScreen(
         item {
             Group {
                 Row(
-                    title = "Lembretes nos dias úteis",
+                    title = "Lembretes",
                     subtitle = when {
                         !reminders.enabled -> "Desativados"
                         !hasNotificationPermission -> "Sem permissão de notificação. Toque para permitir."
                         !reminders.lunchOn && !reminders.dinnerOn -> "Nenhuma refeição com lembrete"
+                        reminders.schedule.days.isEmpty() -> "Nenhum dia escolhido"
                         reminders.next != null -> "Próximo: ${formatNextReminder(reminders.next, today)}"
                         else -> "Ativados"
                     },
@@ -152,6 +175,8 @@ fun SettingsScreen(
                     }
                 )
                 Divider()
+                DaysRow(reminders.schedule.days, enabled = reminders.enabled, onChange = onReminderDays)
+                Divider()
                 Meal.entries.forEach { meal ->
                     Row(
                         title = "Pergunta do ${meal.label.lowercase()}",
@@ -163,6 +188,16 @@ fun SettingsScreen(
                     Divider()
                 }
                 Row(
+                    title = "Pausa (recesso, feriado)",
+                    subtitle = pause?.let { (a, b) ->
+                        if (a == b) "Em ${formatShortDate(a)}. Toque para alterar." else "De ${formatShortDate(a)} a ${formatShortDate(b)}. Toque para alterar."
+                    } ?: "Nenhuma. Toque para escolher as datas.",
+                    icon = Icons.Rounded.EventBusy,
+                    enabled = reminders.enabled,
+                    onClick = { editingPause = true }
+                )
+                Divider()
+                Row(
                     title = "Enviar notificação de teste",
                     subtitle = "Mostra agora a pergunta do almoço",
                     icon = Icons.Rounded.Notifications,
@@ -173,12 +208,26 @@ fun SettingsScreen(
         }
         item {
             Text(
-                "A pergunta não aparece nos fins de semana nem quando a refeição já foi registrada no dia." +
+                "A pergunta só aparece nos dias escolhidos, fora da pausa, e não aparece quando a refeição já foi registrada no dia." +
                     if (!reminders.exactAlarms) " O Android pode atrasá-la alguns minutos para economizar bateria." else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
+        }
+
+        item {
+            Group {
+                Row(
+                    title = "Avisar saldo baixo",
+                    subtitle = "Notifica quando restarem ${AppSettings.LOW_BALANCE} tickets ou menos",
+                    icon = Icons.Rounded.ConfirmationNumber,
+                    onClick = { onLowBalanceAlert(!lowBalanceAlert) },
+                    trailing = {
+                        Switch(checked = lowBalanceAlert, onCheckedChange = onLowBalanceAlert, modifier = Modifier.testTag("low_balance_toggle"))
+                    }
+                )
+            }
         }
 
         item { Header("Aparência") }
@@ -260,6 +309,8 @@ fun SettingsScreen(
                 )
                 Divider()
                 Row("Compartilhar o app", "Envia o link de download para colegas", Icons.Rounded.Share, onClick = onShareApp)
+                Divider()
+                Row("Enviar sugestão ou erro", "Abre a página de sugestões do projeto no GitHub", Icons.Rounded.Feedback, onClick = onFeedback)
             }
         }
     }
@@ -271,6 +322,15 @@ fun SettingsScreen(
             onDismiss = { editing = null },
             onConfirm = { onReminderTime(meal, it); editing = null },
             onNone = { onReminderTime(meal, null); editing = null }
+        )
+    }
+    if (editingPause) {
+        PauseDialog(
+            today = today,
+            current = pause,
+            onDismiss = { editingPause = false },
+            onConfirm = { a, b -> editingPause = false; onPause(a, b) },
+            onRemove = { editingPause = false; onPause(null, null) },
         )
     }
     if (confirmClear) {
@@ -330,4 +390,35 @@ private fun Row(
         },
         trailingContent = trailing
     )
+}
+
+/** Dias da semana em que a pessoa vai ao RU (o RU não abre aos fins de semana). */
+@Composable
+fun DaysRow(days: Set<DayOfWeek>, enabled: Boolean, onChange: (Set<DayOfWeek>) -> Unit) {
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)) {
+        Text(
+            "Dias em que você vai ao RU",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f)
+        )
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            WEEKDAYS.sortedBy { it.value }.forEach { d ->
+                val on = d in days
+                FilterChip(
+                    selected = on,
+                    enabled = enabled,
+                    onClick = { onChange(if (on) days - d else days + d) },
+                    label = {
+                        Text(
+                            d.getDisplayName(TextStyle.SHORT, Locale("pt", "BR")).removeSuffix(".").replaceFirstChar { it.uppercase() },
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center
+                        )
+                    },
+                    modifier = Modifier.weight(1f).testTag("day_${d.value}")
+                )
+            }
+        }
+    }
 }

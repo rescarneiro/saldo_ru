@@ -64,6 +64,7 @@ import com.example.qr.QrCodes
 import com.example.qr.QrScanner
 import com.example.qr.ScanResult
 import com.example.ui.qr.QrScreen
+import com.example.ui.onboarding.Onboarding
 import java.time.LocalTime
 import com.example.data.model.Meal
 import com.example.data.model.TicketLog
@@ -96,7 +97,7 @@ private enum class Tab(val label: String, val title: String, val selected: Image
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0) {
+fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0, rechargeRequest: Int = 0) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -121,8 +122,11 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0) {
     var qrBusy by remember { mutableStateOf(false) }
     val qrContent by vm.qrContent.collectAsStateWithLifecycle()
     val autoOpenQr by vm.autoOpenQr.collectAsStateWithLifecycle()
+    val lowBalanceAlert by vm.lowBalanceAlert.collectAsStateWithLifecycle()
     // Atalho do ícone do app ("QR code"): cada pedido novo abre a tela do código.
     LaunchedEffect(openQrRequest) { if (openQrRequest > 0) showQr = true }
+    // Toque no aviso de saldo baixo: abre a recarga.
+    LaunchedEffect(rechargeRequest) { if (rechargeRequest > 0) { showQr = false; showSettings = false; showRecharge = true } }
 
     // ---------- Permissão de notificação ----------
     var hasPermission by remember { mutableStateOf(Notifications.hasPermission(context)) }
@@ -137,11 +141,21 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0) {
         if (canAskAgain) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         else openNotificationSettings(context)
     }
-    LaunchedEffect(Unit) {
+    // ---------- Boas-vindas (primeira abertura) ----------
+    // Decidido uma vez, quando os registros carregam: quem já tem registros não vê as boas-vindas.
+    var onboarding by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(state.loaded) {
+        if (state.loaded && onboarding == null) {
+            onboarding = !vm.onboardingDone && state.logs.isEmpty()
+            if (onboarding == false) vm.finishOnboarding()
+        }
+    }
+    fun askNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasPermission && !vm.permissionAsked()) {
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
+    LaunchedEffect(onboarding) { if (onboarding == false) askNotificationPermission() }
     LifecycleResumeEffect(Unit) {
         hasPermission = Notifications.hasPermission(context)
         vm.refreshClock()
@@ -199,7 +213,7 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0) {
     }
     fun pickQr() = pickQrPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
-    BackHandler(enabled = showQr) { showQr = false }
+    BackHandler(enabled = showQr && onboarding != true) { showQr = false }
     BackHandler(enabled = showSettings) { showSettings = false }
     BackHandler(enabled = !showSettings && tab != Tab.HOME) { tab = Tab.HOME }
 
@@ -208,7 +222,7 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0) {
     Box(Modifier.fillMaxSize()) {
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-        snackbarHost = { if (!showQr) SnackbarHost(snackbar) },
+        snackbarHost = { if (!showQr && onboarding != true) SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(if (showSettings) "Ajustes" else tab.title) },
@@ -276,6 +290,11 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0) {
                     onShowQr = { showQr = true },
                     autoOpenQr = autoOpenQr,
                     onAutoOpenQr = vm::setAutoOpenQr,
+                    onReminderDays = vm::setReminderDays,
+                    onPause = vm::setPause,
+                    lowBalanceAlert = lowBalanceAlert,
+                    onLowBalanceAlert = vm::setLowBalanceAlert,
+                    onFeedback = { openUrl(context, feedbackUrl()) },
                 )
                 Tab.HOME.name -> HomeScreen(
                     state = state,
@@ -299,7 +318,24 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0) {
         }
     }
 
-    if (showQr) {
+    if (onboarding == true) {
+        Onboarding(
+            hasQr = qrContent != null,
+            qrBusy = qrBusy,
+            reminders = reminders,
+            onBalance = vm::setInitialBalance,
+            onScanQr = { scanQr() },
+            onPickQr = { pickQr() },
+            onRemindersEnabled = vm::setRemindersEnabled,
+            onReminderDays = vm::setReminderDays,
+            onReminderTime = vm::setReminderTime,
+            onFinish = { vm.finishOnboarding(); onboarding = false },
+        )
+        SnackbarHost(
+            snackbar,
+            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = 96.dp)
+        )
+    } else if (showQr) {
         QrScreen(
             content = qrContent,
             lunchDone = state.todayLunch != null,
@@ -355,4 +391,19 @@ private fun shareApp(context: Context) {
         putExtra(Intent.EXTRA_TEXT, "Saldo RU, app para controlar os tickets do RU: $link")
     }
     runCatching { context.startActivity(Intent.createChooser(send, "Compartilhar o app")) }
+}
+
+/** Página de nova sugestão/erro no GitHub, já com a versão do app e do Android preenchidas. */
+private fun feedbackUrl(): String {
+    val body = """
+        |**O que aconteceu, ou o que você sugere:**
+        |
+        |
+        |**Se for um erro, como repetir:**
+        |
+        |
+        |---
+        |Saldo RU ${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}
+    """.trimMargin()
+    return "https://github.com/${BuildConfig.UPDATE_REPO}/issues/new?body=" + Uri.encode(body)
 }

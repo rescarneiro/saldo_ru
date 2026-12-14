@@ -70,10 +70,15 @@ O identificador é `com.saldoru.app`. Não o altere: para o Android, outro ident
 
 ### Publicar uma versão nova
 
-1. Em `app/build.gradle.kts`, aumente `versionCode` (inteiro, +1) e `versionName` (por exemplo, `1.0` → `1.1`).
-2. Gere o APK assinado: `./gradlew assembleRelease`. O arquivo sai em `app/build/outputs/apk/release/app-release.apk`.
-3. No GitHub, em *Releases → Draft a new release*: crie a tag `v` + versão (por exemplo, `v1.1`), escreva o que mudou e anexe o APK **renomeado para `Saldo-RU.apk`**. Esse nome exato é o que o aviso de atualização baixa.
-4. Publique sem marcar *pre-release*. Os apps instalados veem a versão nova na próxima vez que forem abertos (a verificação automática roda no máximo a cada 12 horas).
+A publicação é automática (GitHub Actions, arquivo `.github/workflows/publicar-versao.yml`):
+
+1. Em `app/build.gradle.kts`, aumente `versionCode` (inteiro, +1) e `versionName` (por exemplo, `1.2` → `1.3`).
+2. Escreva as notas em `notas/v1.3.md` (mesmo nome da versão). Para imagens, use as capturas de `app/src/test/screenshots` com o endereço `https://raw.githubusercontent.com/rescarneiro/saldo_ru/{{TAG}}/app/src/test/screenshots/NOME.png`; `{{TAG}}` vira a versão na hora de publicar.
+3. No GitHub, aba **Actions → Publicar versão → Run workflow**.
+
+O fluxo roda os testes, gera o APK assinado, confere se a chave é a do app, anexa `Saldo-RU.apk` e cria a página da versão. Ele recusa publicar a mesma versão duas vezes.
+
+A chave fica nos segredos do repositório (*Settings → Secrets and variables → Actions*): `KEYSTORE_BASE64` (o arquivo `.jks` em base64), `STORE_PASSWORD`, `KEY_ALIAS` e `KEY_PASSWORD`. Para gerar o APK no próprio computador, use `./gradlew assembleRelease` com `keystore.properties`.
 
 O APK precisa ser assinado sempre com a mesma chave (`saldo-ru-release.jks`); com outra chave, o Android recusa a atualização.
 

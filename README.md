@@ -78,7 +78,7 @@ A publicação é automática (GitHub Actions, arquivo `.github/workflows/public
 
 Para conferir sem publicar, marque **Só testar** no Run workflow: o APK fica disponível em *Artifacts*, na página da execução. O fluxo roda os testes, gera o APK assinado, confere se a chave é a do app, anexa `Saldo-RU.apk` e cria a página da versão. Ele recusa publicar a mesma versão duas vezes.
 
-A chave fica nos segredos do repositório (*Settings → Secrets and variables → Actions*): `KEYSTORE_BASE64` (o arquivo `.jks` em base64), `STORE_PASSWORD`, `KEY_ALIAS` e `KEY_PASSWORD`. Para gerar o APK no próprio computador, use `./gradlew assembleRelease` com `keystore.properties`.
+A chave fica nos segredos do repositório (*Settings → Secrets and variables → Actions*): `KEYSTORE_BASE64` (o arquivo `.jks` em base64), `STORE_PASSWORD` e `KEY_ALIAS`. `KEY_PASSWORD` é opcional: sem ele, o fluxo usa a `STORE_PASSWORD`, que na chave do app é a mesma. O fluxo confere a chave antes de compilar e diz qual segredo está errado. Para gerar o APK no próprio computador, use `./gradlew assembleRelease` com `keystore.properties`.
 
 O APK precisa ser assinado sempre com a mesma chave (`saldo-ru-release.jks`); com outra chave, o Android recusa a atualização.
 

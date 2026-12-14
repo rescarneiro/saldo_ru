@@ -6,7 +6,7 @@
 # em app/build.gradle.kts (versionName). Também roda ao enviar uma tag vX.Y.
 #
 # Segredos necessários (Settings → Secrets and variables → Actions):
-#   KEYSTORE_BASE64, STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+#   KEYSTORE_BASE64, STORE_PASSWORD, KEY_ALIAS e, se for diferente da STORE_PASSWORD, KEY_PASSWORD
 name: Publicar versão
 
 on:
@@ -34,7 +34,7 @@ jobs:
       # Certificado da chave do app: um APK com outra assinatura não instala por cima.
       CERT_SHA256: 6144df44243f30feda64e4b1627e08f52916e556c0d960c0deb3c0b288271f2b
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Versão a publicar
         id: v
@@ -53,7 +53,7 @@ jobs:
           echo "ver=$VER" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -67,18 +67,52 @@ jobs:
       - name: Chave de assinatura
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          RAW_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          RAW_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          RAW_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Falta o segredo KEYSTORE_BASE64 (Settings → Secrets and variables → Actions)."; exit 1
+          # Tolera espaços e quebras de linha coladas por engano nos segredos.
+          clean() { printf '%s' "$1" | tr -d '\r\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'; }
+          STORE_PASSWORD=$(clean "$RAW_STORE_PASSWORD")
+          KEY_PASSWORD=$(clean "$RAW_KEY_PASSWORD")
+          KEY_ALIAS=$(clean "$RAW_KEY_ALIAS")
+          [ -n "$KEY_PASSWORD" ] || KEY_PASSWORD="$STORE_PASSWORD"   # na chave do app, as duas senhas são iguais
+          [ -n "$KEY_ALIAS" ] || KEY_ALIAS="saldo-ru"
+          for v in "$STORE_PASSWORD" "$KEY_PASSWORD"; do [ -n "$v" ] && echo "::add-mask::$v"; done
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ]; then
+            echo "::error::Faltam os segredos KEYSTORE_BASE64 e/ou STORE_PASSWORD (Settings → Secrets and variables → Actions)."; exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.jks" || {
+            echo "::error::KEYSTORE_BASE64 não é um texto base64 válido. Copie-o de novo, inteiro."; exit 1; }
+          # Confere tudo antes do build (minutos a menos para descobrir um erro).
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$STORE_PASSWORD" > /dev/null 2>&1; then
+            echo "::error::STORE_PASSWORD não abre a chave (ou KEYSTORE_BASE64 está incompleto)."; exit 1
+          fi
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null 2>&1; then
+            echo "::error::KEY_ALIAS \"$KEY_ALIAS\" não existe na chave. O valor correto é saldo-ru."; exit 1
+          fi
+          # Lê a chave privada como o Android faz (o keytool ignora a senha da chave em PKCS12).
+          cat > "$RUNNER_TEMP/ChecaChave.java" <<'JAVA'
+          public class ChecaChave {
+            public static void main(String[] a) throws Exception {
+              java.security.KeyStore ks = java.security.KeyStore.getInstance(java.security.KeyStore.getDefaultType());
+              try (java.io.FileInputStream in = new java.io.FileInputStream(a[0])) { ks.load(in, System.getenv("STORE_PASSWORD").toCharArray()); }
+              if (ks.getKey(a[1], System.getenv("KEY_PASSWORD").toCharArray()) == null) System.exit(2);
+            }
+          }
+          JAVA
+          if ! STORE_PASSWORD="$STORE_PASSWORD" KEY_PASSWORD="$KEY_PASSWORD" java "$RUNNER_TEMP/ChecaChave.java" "$RUNNER_TEMP/release.jks" "$KEY_ALIAS" > /dev/null 2>&1; then
+            echo "::error::KEY_PASSWORD não confere. Apague esse segredo: o fluxo usa a STORE_PASSWORD, que é a mesma."; exit 1
+          fi
+          {
+            echo "STORE_PASSWORD=$STORE_PASSWORD"
+            echo "KEY_PASSWORD=$KEY_PASSWORD"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks"
+          } >> "$GITHUB_ENV"
+          echo "Chave conferida."
 
       - name: Testes e APK assinado
-        env:
-          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew testDebugUnitTest assembleRelease
 
       - name: Conferir assinatura

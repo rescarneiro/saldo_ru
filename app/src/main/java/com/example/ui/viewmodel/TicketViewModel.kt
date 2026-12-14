@@ -124,6 +124,25 @@ class TicketViewModel(
     private val _events = Channel<UiEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
+    // ---------- QR code da carteirinha ----------
+
+    val qrContent: StateFlow<String?> = settings.qrContent
+
+    fun saveQr(content: String) {
+        val replaced = settings.qrContent.value != null
+        settings.setQrContent(content)
+        viewModelScope.launch { _events.send(UiEvent.Message(if (replaced) "QR code substituído" else "QR code salvo")) }
+    }
+
+    fun removeQr() {
+        settings.setQrContent(null)
+        viewModelScope.launch { _events.send(UiEvent.Message("QR code removido deste celular")) }
+    }
+
+    fun qrMessage(text: String) {
+        viewModelScope.launch { _events.send(UiEvent.Message(text)) }
+    }
+
     // ---------- Atualizações ----------
 
     private val _update = MutableStateFlow<AvailableUpdate?>(null)

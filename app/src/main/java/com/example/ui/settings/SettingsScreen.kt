@@ -52,6 +52,7 @@ import com.example.ui.icons.rounded.NotificationsActive
 import com.example.ui.icons.rounded.Palette
 import com.example.ui.icons.rounded.TableView
 import com.example.ui.viewmodel.ReminderUiState
+import com.example.ui.icons.rounded.QrCode2
 import com.example.update.AvailableUpdate
 import java.time.LocalDate
 
@@ -79,6 +80,8 @@ fun SettingsScreen(
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: () -> Unit,
     onShareApp: () -> Unit,
+    hasQr: Boolean,
+    onShowQr: () -> Unit,
 ) {
     var editing by remember { mutableStateOf<Meal?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -91,6 +94,17 @@ fun SettingsScreen(
             bottom = contentPadding.calculateBottomPadding() + 24.dp
         )
     ) {
+        item { Header("Carteirinha") }
+        item {
+            Group {
+                Row(
+                    "QR code da carteirinha",
+                    if (hasQr) "Salvo. Toque para mostrar, trocar ou remover." else "Ainda não adicionado. Toque para ler da câmera ou de uma foto.",
+                    Icons.Rounded.QrCode2, onClick = onShowQr
+                )
+            }
+        }
+
         item { Header("Lembretes") }
         item {
             Group {

@@ -26,8 +26,8 @@ android {
     applicationId = "com.saldoru.app"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 2
+    versionName = "1.1"
     // Repositório público onde as novas versões são publicadas (GitHub Releases).
     buildConfigField("String", "UPDATE_REPO", "\"rescarneiro/saldo_ru\"")
 
@@ -86,6 +86,8 @@ dependencies {
   implementation(libs.androidx.room.runtime)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
+  implementation(libs.zxing.core)
+  implementation(libs.play.services.code.scanner)
   testImplementation(platform(libs.androidx.compose.bom))
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)

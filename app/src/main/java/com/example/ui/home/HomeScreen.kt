@@ -61,6 +61,7 @@ import com.example.ui.icons.rounded.NotificationsOff
 import com.example.ui.icons.rounded.Tune
 import com.example.ui.icons.rounded.FileDownload
 import com.example.ui.theme.BrandBlue
+import com.example.ui.icons.rounded.QrCode2
 import com.example.update.AvailableUpdate
 import com.example.ui.theme.BrandBlueBright
 import com.example.ui.theme.BrandBlueDeep
@@ -73,6 +74,7 @@ fun HomeScreen(
     contentPadding: PaddingValues,
     showPermissionBanner: Boolean,
     onRequestPermission: () -> Unit,
+    onShowQr: () -> Unit,
     update: AvailableUpdate?,
     onDownloadUpdate: () -> Unit,
     onDismissUpdate: () -> Unit,
@@ -92,7 +94,7 @@ fun HomeScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item { BalanceCard(state) }
+        item { BalanceCard(state, onShowQr = onShowQr) }
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -163,7 +165,7 @@ private fun recentLabel(log: TicketLog, state: TicketUiState): String {
 
 /** Cartão do saldo, no formato de um cartão de carteira digital (proporção de cartão bancário). */
 @Composable
-fun BalanceCard(state: TicketUiState, modifier: Modifier = Modifier) {
+fun BalanceCard(state: TicketUiState, modifier: Modifier = Modifier, onShowQr: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(28.dp)
     Box(
         modifier = modifier
@@ -193,7 +195,23 @@ fun BalanceCard(state: TicketUiState, modifier: Modifier = Modifier) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text("RU", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White)
+                if (onShowQr != null) {
+                    Surface(
+                        onClick = onShowQr,
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.18f),
+                        contentColor = Color.White,
+                        modifier = Modifier.testTag("qr_button")
+                    ) {
+                        Row(Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.QrCode2, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("QR code", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                } else {
+                    Text("RU", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White)
+                }
             }
             Spacer(Modifier.weight(1f))
             Text("Saldo", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.75f))

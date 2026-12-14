@@ -19,10 +19,11 @@ Requisito: Android 7.0 ou mais recente.
 
 **Atualizações:** quando sai uma versão nova, o app mostra um aviso na tela inicial. Toque em **Baixar**, abra o arquivo e instale por cima: os registros são mantidos. Também dá para verificar em Ajustes → Sobre → Verificar atualizações.
 
-**Privacidade:** os registros ficam só no seu celular. O app não tem conta, não envia dados e só acessa a internet para verificar se há versão nova no GitHub.
+**Privacidade:** os registros ficam no seu celular (e no backup automático do Android na sua conta Google, se ele estiver ativado). O app não tem conta, não envia dados e só acessa a internet para verificar se há versão nova no GitHub. O QR code da carteirinha é guardado da mesma forma; a leitura pela câmera usa o leitor do Google Play Services, que entrega ao app apenas o conteúdo do código (o app não pede permissão de câmera).
 
 ## Funções
 
+- **QR code da carteirinha:** leia o QR code da carteirinha com a câmera ou de uma foto (vale print da Google Carteira). O app guarda o conteúdo e redesenha o código nítido, em tela cheia, com o brilho no máximo enquanto ele está aberto. Na mesma tela, "Almoço" ou "Jantar" registra a refeição e fecha. Também abre pressionando e segurando o ícone do app → *QR code*.
 - **Início:** cartão com o saldo e uma estimativa de quantos dias úteis ele cobre, calculada pelo seu ritmo das últimas 4 semanas. Botões de almoço e jantar mostram se a refeição do dia já foi registrada. Atalhos para recarregar, lançar uma refeição esquecida (com data) e corrigir o saldo.
 - **Histórico:** calendário mensal. A metade esquerda do anel marca o almoço (âmbar), a direita marca o jantar (anil); o anel completo significa as duas refeições e o ponto verde, uma recarga. Abaixo, a lista do mês ou do dia escolhido. Tocar num registro abre os detalhes e a opção de excluí-lo.
 - **Estatísticas:** gráfico dos últimos 6 meses e um cartão por mês com almoços, jantares, recargas e média semanal. Correções de saldo aparecem à parte e não entram nos totais.

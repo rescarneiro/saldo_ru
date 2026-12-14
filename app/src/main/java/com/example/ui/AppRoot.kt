@@ -51,6 +51,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.activity.result.PickVisualMediaRequest
+import com.example.qr.QrCodes
+import com.example.qr.QrScanner
+import com.example.qr.ScanResult
+import com.example.ui.qr.QrScreen
+import java.time.LocalTime
 import com.example.data.model.Meal
 import com.example.data.model.TicketLog
 import com.example.notification.Notifications
@@ -82,7 +95,7 @@ private enum class Tab(val label: String, val title: String, val selected: Image
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppRoot(vm: TicketViewModel) {
+fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -103,6 +116,11 @@ fun AppRoot(vm: TicketViewModel) {
     var showAdjust by rememberSaveable { mutableStateOf(false) }
     var showPastMeal by rememberSaveable { mutableStateOf(false) }
     var openLog by remember { mutableStateOf<TicketLog?>(null) }
+    var showQr by rememberSaveable { mutableStateOf(false) }
+    var qrBusy by remember { mutableStateOf(false) }
+    val qrContent by vm.qrContent.collectAsStateWithLifecycle()
+    // Atalho do ícone do app ("QR code"): cada pedido novo abre a tela do código.
+    LaunchedEffect(openQrRequest) { if (openQrRequest > 0) showQr = true }
 
     // ---------- Permissão de notificação ----------
     var hasPermission by remember { mutableStateOf(Notifications.hasPermission(context)) }
@@ -160,14 +178,35 @@ fun AppRoot(vm: TicketViewModel) {
         uri?.let(vm::prepareImport)
     }
 
+    // ---------- QR code da carteirinha ----------
+    val pickQrPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            qrBusy = true
+            val text = QrCodes.decode(context, uri)
+            qrBusy = false
+            if (text != null) vm.saveQr(text)
+            else vm.qrMessage("Não encontrei um QR code nessa imagem. Tente uma foto mais nítida, com o código inteiro.")
+        }
+    }
+    fun scanQr() = scope.launch {
+        when (val r = QrScanner.scan(context)) {
+            is ScanResult.Success -> vm.saveQr(r.content)
+            is ScanResult.Failed -> vm.qrMessage(r.message)
+            ScanResult.Cancelled -> Unit
+        }
+    }
+    fun pickQr() = pickQrPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+
+    BackHandler(enabled = showQr) { showQr = false }
     BackHandler(enabled = showSettings) { showSettings = false }
     BackHandler(enabled = !showSettings && tab != Tab.HOME) { tab = Tab.HOME }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { if (!showQr) SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(if (showSettings) "Ajustes" else tab.title) },
@@ -231,12 +270,15 @@ fun AppRoot(vm: TicketViewModel) {
                     onCheckUpdates = { vm.checkForUpdates(manual = true) },
                     onDownloadUpdate = { update?.let { openUrl(context, it.downloadUrl) } },
                     onShareApp = { shareApp(context) },
+                    hasQr = qrContent != null,
+                    onShowQr = { showQr = true },
                 )
                 Tab.HOME.name -> HomeScreen(
                     state = state,
                     contentPadding = padding,
                     showPermissionBanner = reminders.enabled && !hasPermission,
                     onRequestPermission = ::requestPermission,
+                    onShowQr = { showQr = true },
                     update = update?.takeUnless { updateDismissed },
                     onDownloadUpdate = { update?.let { openUrl(context, it.downloadUrl) } },
                     onDismissUpdate = vm::dismissUpdate,
@@ -251,6 +293,26 @@ fun AppRoot(vm: TicketViewModel) {
                 else -> StatsScreen(state.stats, YearMonth.from(state.today), padding)
             }
         }
+    }
+
+    if (showQr) {
+        QrScreen(
+            content = qrContent,
+            lunchDone = state.todayLunch != null,
+            dinnerDone = state.todayDinner != null,
+            suggested = if (LocalTime.now().hour < 16) Meal.LUNCH else Meal.DINNER,
+            busy = qrBusy,
+            onClose = { showQr = false },
+            onMeal = { meal -> showQr = false; vm.requestMeal(meal) },
+            onScan = { scanQr() },
+            onPickPhoto = { pickQr() },
+            onRemove = vm::removeQr,
+        )
+        SnackbarHost(
+            snackbar,
+            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = 96.dp)
+        )
+    }
     }
 
     // ---------- Diálogos ----------

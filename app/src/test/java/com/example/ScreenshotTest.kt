@@ -42,7 +42,7 @@ class ScreenshotTest {
 
     @After fun tearDown() { if (::db.isInitialized) db.close() }
 
-    private fun launch(dark: Boolean = false, withData: Boolean = true, balanceOverride: Int? = null, update: com.example.update.AvailableUpdate? = null) {
+    private fun launch(dark: Boolean = false, withData: Boolean = true, balanceOverride: Int? = null, update: com.example.update.AvailableUpdate? = null, qr: String? = null) {
         if (dark) RuntimeEnvironment.setQualifiers("+night")
         val app = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
@@ -56,6 +56,7 @@ class ScreenshotTest {
         val settings = AppSettings.getInstance(app)
         settings.setThemeMode(ThemeMode.SYSTEM)
         settings.lastUpdateCheck = System.currentTimeMillis() // sem acesso à rede nos testes
+        settings.setQrContent(qr)
         val vm = TicketViewModel(app, repo, settings)
         update?.let { vm.setAvailableUpdateForTest(it) }
         compose.setContent { MyApplicationTheme(themeMode = ThemeMode.SYSTEM) { AppRoot(vm) } }
@@ -99,6 +100,18 @@ class ScreenshotTest {
         compose.onNode(androidx.compose.ui.test.hasScrollAction())
             .performScrollToNode(androidx.compose.ui.test.hasText("Compartilhar o app"))
         shot("13_ajustes_sobre")
+    }
+
+    @Test fun qr_empty() {
+        launch(); compose.onNodeWithTag("qr_button").performClick(); shot("14_qr_vazio")
+    }
+
+    @Test fun qr_code() {
+        launch(qr = "2026001234"); compose.onNodeWithTag("qr_button").performClick(); shot("15_qr_codigo")
+    }
+
+    @Test fun qr_code_dark() {
+        launch(dark = true, qr = "2026001234"); compose.onNodeWithTag("qr_button").performClick(); shot("16_qr_codigo_escuro")
     }
 
     @Test fun past_meal_dialog() {

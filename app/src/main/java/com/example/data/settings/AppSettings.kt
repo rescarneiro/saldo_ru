@@ -29,6 +29,15 @@ class AppSettings private constructor(private val prefs: SharedPreferences) {
     private val _dynamicColor = MutableStateFlow(prefs.getBoolean(KEY_DYNAMIC, false))
     val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
 
+    private val _qrContent = MutableStateFlow(prefs.getString(KEY_QR, null))
+    /** Conteúdo do QR code da carteirinha (null se ainda não foi adicionado). Não entra no backup .json do app. */
+    val qrContent: StateFlow<String?> = _qrContent.asStateFlow()
+
+    fun setQrContent(v: String?) {
+        prefs.edit().apply { if (v == null) remove(KEY_QR) else putString(KEY_QR, v) }.apply()
+        _qrContent.value = v
+    }
+
     var notificationPermissionAsked: Boolean
         get() = prefs.getBoolean(KEY_PERMISSION_ASKED, false)
         set(value) = prefs.edit().putBoolean(KEY_PERMISSION_ASKED, value).apply()
@@ -75,6 +84,7 @@ class AppSettings private constructor(private val prefs: SharedPreferences) {
         private const val KEY_THEME = "theme_mode"
         private const val KEY_DYNAMIC = "dynamic_color"
         private const val KEY_PERMISSION_ASKED = "notification_permission_asked"
+        private const val KEY_QR = "card_qr_content"
         private const val KEY_LAST_UPDATE_CHECK = "last_update_check"
         private const val KEY_DISMISSED_UPDATE = "dismissed_update_version"
         val DEFAULT_LUNCH: LocalTime = LocalTime.of(14, 0)

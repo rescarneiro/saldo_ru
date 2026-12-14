@@ -151,11 +151,12 @@ fun MealRing(
 }
 
 @Composable
-fun MealLegend(modifier: Modifier = Modifier) {
-    Row(
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+fun MealLegend(modifier: Modifier = Modifier, showClosed: Boolean = false) {
+    androidx.compose.foundation.layout.FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         LegendItem("Almoço") { MealRing(lunch = true, dinner = false, modifier = Modifier.size(16.dp), strokeWidth = 2.5.dp) }
         LegendItem("Jantar") { MealRing(lunch = false, dinner = true, modifier = Modifier.size(16.dp), strokeWidth = 2.5.dp) }
@@ -165,8 +166,15 @@ fun MealLegend(modifier: Modifier = Modifier) {
                 Box(Modifier.size(6.dp).background(MaterialTheme.meal.positive, CircleShape))
             }
         }
+        if (showClosed) LegendItem("Sem RU") {
+            Box(Modifier.size(16.dp).background(closedDayColor(), CircleShape))
+        }
     }
 }
+
+/** Fundo dos dias úteis sem RU (feriado, recesso, pausa) no calendário. */
+@Composable
+fun closedDayColor() = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
 
 @Composable
 private fun LegendItem(label: String, icon: @Composable () -> Unit) {

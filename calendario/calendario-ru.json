@@ -1,10 +1,71 @@
 {
   "atualizado": "2026-12-14",
+  "fonte": "Calendário Acadêmico da Graduação 2027 (UENF). Só feriados em dias úteis; férias e recessos do RU entram quando confirmados.",
   "pausas": [
     {
       "inicio": "2026-12-17",
       "fim": "2027-01-06",
-      "motivo": "Recesso de fim de ano"
+      "motivo": "Recesso de fim de ano (a confirmar)"
+    },
+    {
+      "inicio": "2027-01-15",
+      "fim": "2027-01-15",
+      "motivo": "Feriado municipal: Dia de Santo Amaro"
+    },
+    {
+      "inicio": "2027-02-08",
+      "fim": "2027-02-10",
+      "motivo": "Carnaval"
+    },
+    {
+      "inicio": "2027-03-26",
+      "fim": "2027-03-26",
+      "motivo": "Feriado nacional: Sexta-feira Santa"
+    },
+    {
+      "inicio": "2027-04-21",
+      "fim": "2027-04-21",
+      "motivo": "Feriado nacional: Tiradentes"
+    },
+    {
+      "inicio": "2027-04-23",
+      "fim": "2027-04-23",
+      "motivo": "Feriado estadual: Dia de São Jorge"
+    },
+    {
+      "inicio": "2027-05-27",
+      "fim": "2027-05-27",
+      "motivo": "Feriado nacional: Corpus Christi"
+    },
+    {
+      "inicio": "2027-08-06",
+      "fim": "2027-08-06",
+      "motivo": "Feriado municipal: Dia de São Salvador"
+    },
+    {
+      "inicio": "2027-09-07",
+      "fim": "2027-09-07",
+      "motivo": "Feriado nacional: Independência do Brasil"
+    },
+    {
+      "inicio": "2027-10-12",
+      "fim": "2027-10-12",
+      "motivo": "Feriado nacional: Nossa Senhora Aparecida"
+    },
+    {
+      "inicio": "2027-10-28",
+      "fim": "2027-10-28",
+      "motivo": "Feriado estadual: Dia do Funcionário Público"
+    },
+    {
+      "inicio": "2027-11-02",
+      "fim": "2027-11-02",
+      "motivo": "Feriado nacional: Finados"
+    },
+    {
+      "inicio": "2027-11-15",
+      "fim": "2027-11-15",
+      "motivo": "Feriado nacional: Proclamação da República"
     }
   ]
 }

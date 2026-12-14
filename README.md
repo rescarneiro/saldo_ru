@@ -95,6 +95,8 @@ Recessos e feriados do RU ficam em [`calendario/calendario-ru.json`](calendario/
 - Os apps baixam o arquivo ao abrir (no máximo a cada 12 horas) ou em Ajustes → Verificar atualizações. Não é preciso publicar versão nova.
 - Um arquivo mal formado é ignorado e o app continua com o calendário anterior. Confira as vírgulas e as aspas antes de salvar.
 - Pausas antigas podem ficar no arquivo; só as que ainda não terminaram aparecem.
+- Os feriados de 2027 vêm do Calendário Acadêmico da Graduação 2027 da UENF (só os que caem em dia útil). Férias e recessos do RU que não constam nesse calendário precisam ser acrescentados à mão.
+- No Histórico, os dias úteis sem RU aparecem com fundo cinza; tocar no dia mostra o motivo.
 
 ### Banco de dados
 

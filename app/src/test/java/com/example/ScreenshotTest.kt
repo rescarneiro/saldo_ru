@@ -147,6 +147,18 @@ class ScreenshotTest {
         shot("24_inicio_recesso")
     }
 
+    @Test fun history_closed_days() {
+        // Dois dias úteis recentes sem RU, para ver a marcação no calendário.
+        var d = java.time.LocalDate.now().minusDays(1)
+        val days = mutableListOf<java.time.LocalDate>()
+        while (days.size < 2) { if (d.dayOfWeek.value <= 5) days += d; d = d.minusDays(1) }
+        val json = days.joinToString(",", """{"atualizado":"9999-12-31","pausas":[""", "]}") {
+            """{"inicio":"$it","fim":"$it","motivo":"Feriado de teste"}"""
+        }
+        launch(calendarJson = json)
+        compose.onNodeWithTag("tab_history").performClick(); shot("25_historico_sem_ru")
+    }
+
     @Test fun pause_dialog() {
         launch(); compose.onNodeWithTag("settings_button").performClick()
         compose.onNodeWithText("Pausa sua (outros dias)").performClick(); shot("22_pausa")

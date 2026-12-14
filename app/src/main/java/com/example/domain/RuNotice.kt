@@ -15,7 +15,7 @@ fun ruNotice(schedule: RuSchedule, today: LocalDate): RuNotice? {
     schedule.closureOn(today)?.let { c ->
         return RuNotice(
             "RU fechado até ${c.end.format(SHORT)}",
-            "${c.reason}. Volta em ${nextWeekdayAfter(c.end).format(SHORT)}; os lembretes ficam pausados até lá."
+            "${c.reason}. Volta em ${schedule.nextOpenAfter(c.end).format(SHORT)}; os lembretes ficam pausados até lá."
         )
     }
     if (schedule.isPaused(today)) {
@@ -27,7 +27,7 @@ fun ruNotice(schedule: RuSchedule, today: LocalDate): RuNotice? {
     }
     schedule.upcomingClosure(today)?.let { c ->
         val period = if (c.start == c.end) "em ${c.start.format(SHORT)}" else "de ${c.start.format(SHORT)} a ${c.end.format(SHORT)}"
-        return RuNotice("RU fecha $period", "${c.reason}. Volta em ${nextWeekdayAfter(c.end).format(SHORT)}.")
+        return RuNotice("RU fecha $period", "${c.reason}. Volta em ${schedule.nextOpenAfter(c.end).format(SHORT)}.")
     }
     return null
 }

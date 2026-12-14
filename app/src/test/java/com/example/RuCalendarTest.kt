@@ -63,4 +63,25 @@ class RuCalendarTest {
         val own = RuSchedule(pauseStart = LocalDate.of(2026, 12, 14), pauseEnd = LocalDate.of(2026, 12, 15))
         assertEquals("Lembretes pausados até 15/12", ruNotice(own, LocalDate.of(2026, 12, 14))?.title)
     }
+
+    @Test fun `volta pula fim de semana e feriado emendado`() {
+        // Pausa até sexta 12/02/2027 e feriado na segunda 15/02: volta na terça 16/02.
+        val s = RuSchedule(closures = listOf(
+            Closure(LocalDate.of(2027, 2, 8), LocalDate.of(2027, 2, 12), "Carnaval"),
+            Closure(LocalDate.of(2027, 2, 15), LocalDate.of(2027, 2, 15), "Feriado")
+        ))
+        assertEquals(LocalDate.of(2027, 2, 16), s.nextOpenAfter(LocalDate.of(2027, 2, 12)))
+        assertTrue(ruNotice(s, LocalDate.of(2027, 2, 9))!!.text.contains("Volta em 16/02"))
+    }
+
+    @Test fun `motivo do dia sem RU`() {
+        val s = RuSchedule(
+            pauseStart = LocalDate.of(2027, 3, 1), pauseEnd = LocalDate.of(2027, 3, 2),
+            closures = listOf(Closure(LocalDate.of(2027, 4, 21), LocalDate.of(2027, 4, 21), "Tiradentes"))
+        )
+        assertEquals("Tiradentes", s.closedReason(LocalDate.of(2027, 4, 21)))
+        assertEquals("Pausa sua", s.closedReason(LocalDate.of(2027, 3, 1)))
+        assertNull(s.closedReason(LocalDate.of(2027, 4, 24)))   // sábado
+        assertNull(s.closedReason(LocalDate.of(2027, 4, 22)))
+    }
 }

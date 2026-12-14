@@ -149,6 +149,21 @@ data class RuSchedule(
     /** Pausa oficial que inclui [date], se houver. */
     fun closureOn(date: LocalDate): Closure? = closures.firstOrNull { it.contains(date) }
 
+    /** Primeiro dia útil depois de [date] em que o RU abre (pula fins de semana e pausas oficiais). */
+    fun nextOpenAfter(date: LocalDate): LocalDate {
+        var d = nextWeekdayAfter(date)
+        repeat(400) { if (closureOn(d) == null) return d; d = nextWeekdayAfter(d) }
+        return d
+    }
+
+    /** Motivo de o RU não abrir em [date] num dia útil: pausa oficial ou pausa da pessoa. */
+    fun closedReason(date: LocalDate): String? = when {
+        !date.isWeekday() -> null
+        closureOn(date) != null -> closureOn(date)!!.reason
+        isPaused(date) -> "Pausa sua"
+        else -> null
+    }
+
     /** Primeira pausa oficial que começa depois de [today] e até [withinDays] dias. */
     fun upcomingClosure(today: LocalDate, withinDays: Long = 7): Closure? =
         closures.filter { it.start.isAfter(today) && !it.start.isAfter(today.plusDays(withinDays)) }.minByOrNull { it.start }

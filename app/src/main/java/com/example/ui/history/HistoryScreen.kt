@@ -45,6 +45,7 @@ import com.example.domain.DayActivity
 import com.example.domain.localDate
 import com.example.ui.components.LogRow
 import com.example.ui.components.MealLegend
+import com.example.ui.components.closedDayColor
 import com.example.ui.components.MealRing
 import com.example.ui.components.mealVisual
 import com.example.ui.format.formatDayHeader
@@ -67,6 +68,8 @@ fun HistoryScreen(
     onOpenLog: (TicketLog) -> Unit,
     initialMonth: YearMonth = YearMonth.from(state.today),
     initialSelected: LocalDate? = null,
+    /** Motivo de o RU não abrir no dia (feriado, recesso, pausa), ou null. */
+    closedReason: (LocalDate) -> String? = { null },
 ) {
     val zone = remember { ZoneId.systemDefault() }
     var month by remember { mutableStateOf(initialMonth) }
@@ -95,6 +98,7 @@ fun HistoryScreen(
                 today = state.today,
                 activity = state.activity,
                 selected = selected,
+                closedReason = closedReason,
                 onSelect = { selected = if (selected == it) null else it },
                 onMonthChange = { month = it; selected = null }
             )
@@ -109,6 +113,16 @@ fun HistoryScreen(
                     label = { Text("Mostrando ${formatDayHeader(selected!!, state.today).lowercase()}") },
                     trailingIcon = { Icon(Icons.Rounded.Close, "Limpar filtro", Modifier.size(18.dp)) }
                 )
+            }
+            closedReason(selected!!)?.let { reason ->
+                item {
+                    Text(
+                        "Sem RU neste dia: $reason.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                }
             }
         }
 
@@ -156,6 +170,7 @@ fun MealCalendar(
     selected: LocalDate?,
     onSelect: (LocalDate) -> Unit,
     onMonthChange: (YearMonth) -> Unit,
+    closedReason: (LocalDate) -> String? = { null },
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -201,20 +216,20 @@ fun MealCalendar(
                         val day = week.getOrNull(i)
                         Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
                             if (day != null) {
-                                DayCell(day, today, activity[day], day == selected) { onSelect(day) }
+                                DayCell(day, today, activity[day], day == selected, closedReason(day) != null) { onSelect(day) }
                             }
                         }
                     }
                 }
             }
             Spacer(Modifier.height(8.dp))
-            MealLegend()
+            MealLegend(showClosed = true)
         }
     }
 }
 
 @Composable
-private fun DayCell(day: LocalDate, today: LocalDate, act: DayActivity?, isSelected: Boolean, onClick: () -> Unit) {
+private fun DayCell(day: LocalDate, today: LocalDate, act: DayActivity?, isSelected: Boolean, closed: Boolean, onClick: () -> Unit) {
     val isToday = day == today
     val future = day.isAfter(today)
     val weekend = day.dayOfWeek == DayOfWeek.SATURDAY || day.dayOfWeek == DayOfWeek.SUNDAY
@@ -228,6 +243,7 @@ private fun DayCell(day: LocalDate, today: LocalDate, act: DayActivity?, isSelec
             dinner -> append(", jantar")
         }
         if ((act?.recharged ?: 0) > 0) append(", recarga")
+        if (closed) append(", sem RU")
     }
     Box(
         modifier = Modifier
@@ -238,6 +254,7 @@ private fun DayCell(day: LocalDate, today: LocalDate, act: DayActivity?, isSelec
                 when {
                     isSelected -> Modifier.background(MaterialTheme.colorScheme.primary)
                     isToday -> Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
+                    closed -> Modifier.background(closedDayColor())
                     else -> Modifier
                 }
             )
@@ -253,6 +270,7 @@ private fun DayCell(day: LocalDate, today: LocalDate, act: DayActivity?, isSelec
             color = when {
                 isSelected -> MaterialTheme.colorScheme.onPrimary
                 isToday -> MaterialTheme.colorScheme.onSecondaryContainer
+                closed -> MaterialTheme.colorScheme.onSurfaceVariant
                 future -> MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
                 weekend -> MaterialTheme.colorScheme.outline
                 else -> MaterialTheme.colorScheme.onSurface

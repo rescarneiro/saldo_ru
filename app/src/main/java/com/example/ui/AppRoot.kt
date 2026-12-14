@@ -319,7 +319,14 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0, rechargeRequest: Int = 
                     onOpenLog = { openLog = it },
                     onSeeAll = { tab = Tab.HISTORY },
                 )
-                Tab.HISTORY.name -> HistoryScreen(state = state, contentPadding = padding, onOpenLog = { openLog = it })
+                Tab.HISTORY.name -> {
+                    // No histórico, o calendário oficial aparece mesmo para quem não o segue nos lembretes.
+                    val historySchedule = reminders.schedule.copy(closures = officialClosures)
+                    HistoryScreen(
+                        state = state, contentPadding = padding, onOpenLog = { openLog = it },
+                        closedReason = historySchedule::closedReason
+                    )
+                }
                 else -> StatsScreen(state.stats, YearMonth.from(state.today), padding)
             }
         }

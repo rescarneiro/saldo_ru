@@ -3,9 +3,9 @@
   "fonte": "Calendário Acadêmico da Graduação 2027 (UENF). Só feriados em dias úteis; férias e recessos do RU entram quando confirmados.",
   "pausas": [
     {
-      "inicio": "2026-12-17",
+      "inicio": "2026-12-21",
       "fim": "2027-01-06",
-      "motivo": "Recesso de fim de ano (a confirmar)"
+      "motivo": "Recesso de fim de ano"
     },
     {
       "inicio": "2027-01-15",

@@ -43,7 +43,7 @@ class ScreenshotTest {
 
     @After fun tearDown() { if (::db.isInitialized) db.close() }
 
-    private fun launch(dark: Boolean = false, withData: Boolean = true, balanceOverride: Int? = null, update: com.example.update.AvailableUpdate? = null, qr: String? = null, dinnerOff: Boolean = false, onboarding: Boolean = false) {
+    private fun launch(dark: Boolean = false, withData: Boolean = true, balanceOverride: Int? = null, update: com.example.update.AvailableUpdate? = null, qr: String? = null, dinnerOff: Boolean = false, onboarding: Boolean = false, calendarJson: String? = null) {
         if (dark) RuntimeEnvironment.setQualifiers("+night")
         val app = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
@@ -61,6 +61,9 @@ class ScreenshotTest {
         settings.onboardingDone = !onboarding
         settings.setReminderDays(com.example.domain.WEEKDAYS)
         settings.setPause(null, null)
+        // Capturas independentes da data: o calendário oficial só entra no teste dele.
+        settings.setFollowCalendar(calendarJson != null)
+        calendarJson?.let { settings.setCalendarJson(it) }
         settings.setMealReminder(com.example.data.model.Meal.LUNCH, java.time.LocalTime.of(14, 0))
         settings.setMealReminder(com.example.data.model.Meal.DINNER, if (dinnerOff) null else java.time.LocalTime.of(20, 0))
         val vm = TicketViewModel(app, repo, settings)
@@ -138,9 +141,15 @@ class ScreenshotTest {
         compose.onNodeWithTag("onboarding_next").performClick(); shot("21_boas_vindas_3")
     }
 
+    @Test fun home_recess_notice() {
+        val t = java.time.LocalDate.now()
+        launch(calendarJson = """{"atualizado":"9999-12-31","pausas":[{"inicio":"${t.minusDays(2)}","fim":"${t.plusDays(20)}","motivo":"Recesso de fim de ano"}]}""")
+        shot("24_inicio_recesso")
+    }
+
     @Test fun pause_dialog() {
         launch(); compose.onNodeWithTag("settings_button").performClick()
-        compose.onNodeWithText("Pausa (recesso, feriado)").performClick(); shot("22_pausa")
+        compose.onNodeWithText("Pausa sua (outros dias)").performClick(); shot("22_pausa")
     }
 
     @Test fun widget() {

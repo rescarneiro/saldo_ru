@@ -194,6 +194,13 @@ class TicketViewModel(
     fun checkForUpdates(manual: Boolean) {
         if (_checkingUpdate.value) return
         val nowMs = System.currentTimeMillis()
+        // O calendário oficial é consultado junto (com o próprio intervalo mínimo).
+        viewModelScope.launch {
+            if (com.example.update.CalendarSync.sync(getApplication(), force = manual)) {
+                AlarmScheduler.sync(getApplication())
+                refreshClock()
+            }
+        }
         if (!manual && nowMs - settings.lastUpdateCheck < UPDATE_INTERVAL_MS) return
         _checkingUpdate.value = true
         viewModelScope.launch {
@@ -348,6 +355,18 @@ class TicketViewModel(
             "Pausa de ${com.example.ui.format.formatShortDate(start)} a ${com.example.ui.format.formatShortDate(end)}"
         else "Pausa removida"
         viewModelScope.launch { _events.send(UiEvent.Message(text)) }
+    }
+
+    /** Aviso da tela inicial sobre recesso, feriado ou pausa. */
+    val ruNotice: StateFlow<com.example.domain.RuNotice?> = combine(settings.schedule, today) { s, day ->
+        com.example.domain.ruNotice(s, day)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val followCalendar: StateFlow<Boolean> = settings.followCalendar
+    val officialClosures: StateFlow<List<com.example.domain.Closure>> = settings.officialClosures
+    fun setFollowCalendar(v: Boolean) {
+        settings.setFollowCalendar(v)
+        refreshClock()
     }
 
     val lowBalanceAlert: StateFlow<Boolean> = settings.lowBalanceAlert

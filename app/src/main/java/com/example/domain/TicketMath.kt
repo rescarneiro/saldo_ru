@@ -138,15 +138,36 @@ data class RuSchedule(
     val days: Set<DayOfWeek> = WEEKDAYS,
     val pauseStart: LocalDate? = null,
     val pauseEnd: LocalDate? = null,
+    /** Pausas do calendário oficial do RU (vazio se a pessoa desligou o calendário). */
+    val closures: List<Closure> = emptyList(),
 ) {
     fun isPaused(date: LocalDate): Boolean =
         pauseStart != null && pauseEnd != null && !date.isBefore(pauseStart) && !date.isAfter(pauseEnd)
 
-    fun isRuDay(date: LocalDate): Boolean = date.dayOfWeek in days && !isPaused(date)
+    fun isRuDay(date: LocalDate): Boolean = date.dayOfWeek in days && !isPaused(date) && closureOn(date) == null
+
+    /** Pausa oficial que inclui [date], se houver. */
+    fun closureOn(date: LocalDate): Closure? = closures.firstOrNull { it.contains(date) }
+
+    /** Primeira pausa oficial que começa depois de [today] e até [withinDays] dias. */
+    fun upcomingClosure(today: LocalDate, withinDays: Long = 7): Closure? =
+        closures.filter { it.start.isAfter(today) && !it.start.isAfter(today.plusDays(withinDays)) }.minByOrNull { it.start }
 
     /** Pausa ainda relevante (não terminou antes de [today]). */
     fun activePause(today: LocalDate): Pair<LocalDate, LocalDate>? =
         if (pauseStart != null && pauseEnd != null && !pauseEnd.isBefore(today)) pauseStart to pauseEnd else null
+}
+
+/** Período em que o RU não funciona (datas incluídas), vindo do calendário oficial. */
+data class Closure(val start: LocalDate, val end: LocalDate, val reason: String) {
+    fun contains(date: LocalDate) = !date.isBefore(start) && !date.isAfter(end)
+}
+
+/** Primeiro dia útil depois de [date] (o RU não abre aos fins de semana). */
+fun nextWeekdayAfter(date: LocalDate): LocalDate {
+    var d = date.plusDays(1)
+    while (!d.isWeekday()) d = d.plusDays(1)
+    return d
 }
 
 /** Segunda a sexta (o RU não abre aos fins de semana). */

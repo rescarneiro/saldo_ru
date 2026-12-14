@@ -32,7 +32,7 @@ Na primeira abertura, três passos de boas-vindas pedem o saldo atual, o QR code
 - **Estatísticas:** gráfico dos últimos 6 meses e um cartão por mês com almoços, jantares, recargas e média semanal. Correções de saldo aparecem à parte e não entram nos totais.
 - **Widget:** saldo na tela inicial do celular, com botão para o QR code.
 - **Aviso de saldo baixo:** notificação quando restam 2 tickets ou menos; tocar nela abre a recarga.
-- **Ajustes:** lembretes com horário próprio para cada refeição (padrão: 14h e 20h) ou "sem lembrete" para uma delas; escolha dos dias da semana em que você vai ao RU; pausa por período (recesso, feriado, greve); tema claro, escuro ou do sistema; cores do sistema (Material You); backup e restauração (.json); exportação de planilha (.csv); apagar dados.
+- **Ajustes:** lembretes com horário próprio para cada refeição (padrão: 14h e 20h) ou "sem lembrete" para uma delas; escolha dos dias da semana em que você vai ao RU; calendário oficial de pausas do RU, que pode ser desligado; pausa própria por período (viagem, greve); tema claro, escuro ou do sistema; cores do sistema (Material You); backup e restauração (.json); exportação de planilha (.csv); apagar dados.
 
 ## Regras do saldo
 
@@ -76,6 +76,25 @@ O identificador é `com.saldoru.app`. Não o altere: para o Android, outro ident
 4. Publique sem marcar *pre-release*. Os apps instalados veem a versão nova na próxima vez que forem abertos (a verificação automática roda no máximo a cada 12 horas).
 
 O APK precisa ser assinado sempre com a mesma chave (`saldo-ru-release.jks`); com outra chave, o Android recusa a atualização.
+
+### Calendário oficial de pausas
+
+Recessos e feriados do RU ficam em [`calendario/calendario-ru.json`](calendario/calendario-ru.json). Para mudar, edite o arquivo pelo próprio GitHub (ícone de lápis) e salve com *Commit changes*:
+
+```json
+{
+  "atualizado": "2026-12-14",
+  "pausas": [
+    { "inicio": "2026-12-17", "fim": "2027-01-06", "motivo": "Recesso de fim de ano" }
+  ]
+}
+```
+
+- Datas no formato `AAAA-MM-DD`; o primeiro e o último dia estão incluídos na pausa. Para um feriado, repita a data em `inicio` e `fim`.
+- Atualize `atualizado` a cada mudança: entre a cópia embutida no APK e a baixada, o app usa a de data mais recente.
+- Os apps baixam o arquivo ao abrir (no máximo a cada 12 horas) ou em Ajustes → Verificar atualizações. Não é preciso publicar versão nova.
+- Um arquivo mal formado é ignorado e o app continua com o calendário anterior. Confira as vírgulas e as aspas antes de salvar.
+- Pausas antigas podem ficar no arquivo; só as que ainda não terminaram aparecem.
 
 ### Banco de dados
 

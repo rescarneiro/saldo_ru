@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.example.data.model.Meal
+import com.example.domain.Closure
+import com.example.domain.RuCalendar
 import com.example.domain.RuSchedule
 import com.example.domain.WEEKDAYS
 import java.time.DayOfWeek
@@ -15,7 +17,11 @@ import java.time.LocalTime
 enum class ThemeMode(val label: String) { SYSTEM("Sistema"), LIGHT("Claro"), DARK("Escuro") }
 
 /** Preferências simples do app. */
-class AppSettings private constructor(private val prefs: SharedPreferences) {
+class AppSettings private constructor(
+    private val prefs: SharedPreferences,
+    /** Calendário oficial embutido no APK (cópia de calendario/calendario-ru.json). */
+    private val bundledCalendar: () -> String?,
+) {
 
     private val _remindersEnabled = MutableStateFlow(prefs.getBoolean(KEY_REMINDERS, true))
     val remindersEnabled: StateFlow<Boolean> = _remindersEnabled.asStateFlow()
@@ -37,7 +43,53 @@ class AppSettings private constructor(private val prefs: SharedPreferences) {
     /** Abrir direto no QR code no horário de uma refeição ainda não registrada. */
     val autoOpenQr: StateFlow<Boolean> = _autoOpenQr.asStateFlow()
 
-    private val _schedule = MutableStateFlow(readSchedule())
+    // ---------- Calendário oficial do RU ----------
+
+    private val _followCalendar = MutableStateFlow(prefs.getBoolean(KEY_FOLLOW_CALENDAR, true))
+    /** Seguir as pausas do calendário oficial (recessos, feriados). */
+    val followCalendar: StateFlow<Boolean> = _followCalendar.asStateFlow()
+
+    private val _officialClosures = MutableStateFlow(readOfficialClosures())
+    /** Pausas do calendário oficial, mesmo que a pessoa não as siga. */
+    val officialClosures: StateFlow<List<Closure>> = _officialClosures.asStateFlow()
+
+    var lastCalendarFetch: Long
+        get() = prefs.getLong(KEY_LAST_CALENDAR_FETCH, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_CALENDAR_FETCH, value).apply()
+
+    /** Usa a versão mais recente (campo "atualizado") entre a baixada e a embutida no APK. */
+    private fun readOfficialClosures(): List<Closure> {
+        val candidates = listOfNotNull(prefs.getString(KEY_CALENDAR, null), runCatching { bundledCalendar() }.getOrNull())
+        val best = candidates.maxByOrNull { calendarUpdated(it) } ?: return emptyList()
+        return runCatching { RuCalendar.parse(best) }.getOrDefault(emptyList())
+    }
+
+    private fun calendarUpdated(json: String): String =
+        runCatching { org.json.JSONObject(json).optString("atualizado") }.getOrDefault("")
+
+    /** Guarda o calendário baixado, se for válido. Devolve true se as pausas mudaram. */
+    fun setCalendarJson(json: String): Boolean {
+        val closures = runCatching { RuCalendar.parse(json) }.getOrNull() ?: return false
+        prefs.edit().putString(KEY_CALENDAR, json).apply()
+        val best = readOfficialClosures()
+        val changed = best != _officialClosures.value
+        _officialClosures.value = best
+        refreshSchedule()
+        return changed
+    }
+
+    fun setFollowCalendar(v: Boolean) {
+        prefs.edit().putBoolean(KEY_FOLLOW_CALENDAR, v).apply(); _followCalendar.value = v
+        refreshSchedule()
+    }
+
+    private fun refreshSchedule() {
+        _schedule.value = _schedule.value.copy(closures = if (_followCalendar.value) _officialClosures.value else emptyList())
+    }
+
+    private val _schedule = MutableStateFlow(readSchedule().copy(
+        closures = if (_followCalendar.value) _officialClosures.value else emptyList()
+    ))
     /** Dias em que a pessoa vai ao RU e pausa (recesso, feriado). */
     val schedule: StateFlow<RuSchedule> = _schedule.asStateFlow()
 
@@ -165,6 +217,10 @@ class AppSettings private constructor(private val prefs: SharedPreferences) {
         private const val KEY_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_QR = "card_qr_content"
         private const val KEY_DAYS = "reminder_days"
+        private const val KEY_CALENDAR = "official_calendar_json"
+        private const val KEY_FOLLOW_CALENDAR = "follow_official_calendar"
+        private const val KEY_LAST_CALENDAR_FETCH = "last_calendar_fetch"
+        const val CALENDAR_ASSET = "calendario-ru.json"
         private const val KEY_PAUSE_START = "pause_start"
         private const val KEY_PAUSE_END = "pause_end"
         private const val KEY_LOW_BALANCE = "low_balance_alert"
@@ -182,9 +238,12 @@ class AppSettings private constructor(private val prefs: SharedPreferences) {
 
         fun getInstance(context: Context): AppSettings =
             INSTANCE ?: synchronized(this) {
-                INSTANCE ?: AppSettings(
-                    context.applicationContext.getSharedPreferences("ru_prefs", Context.MODE_PRIVATE)
-                ).also { INSTANCE = it }
+                INSTANCE ?: run {
+                    val app = context.applicationContext
+                    AppSettings(app.getSharedPreferences("ru_prefs", Context.MODE_PRIVATE)) {
+                        app.assets.open(CALENDAR_ASSET).bufferedReader().use { it.readText() }
+                    }
+                }.also { INSTANCE = it }
             }
     }
 }

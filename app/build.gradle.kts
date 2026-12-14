@@ -43,10 +43,14 @@ android {
     }
   }
 
+  // O calendário oficial (calendario/calendario-ru.json) vai embutido no APK.
+  sourceSets.getByName("main").assets.directories.add(rootProject.file("calendario").path)
+
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = signingConfigs.getByName("release")
     }

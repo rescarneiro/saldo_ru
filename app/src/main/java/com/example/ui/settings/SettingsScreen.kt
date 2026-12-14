@@ -73,6 +73,8 @@ import com.example.ui.icons.rounded.EventBusy
 import com.example.ui.icons.rounded.ConfirmationNumber
 import com.example.data.settings.AppSettings
 import com.example.ui.icons.rounded.Feedback
+import com.example.domain.Closure
+import com.example.ui.icons.rounded.CalendarMonth
 import com.example.update.AvailableUpdate
 import java.time.LocalDate
 
@@ -109,6 +111,9 @@ fun SettingsScreen(
     lowBalanceAlert: Boolean,
     onLowBalanceAlert: (Boolean) -> Unit,
     onFeedback: () -> Unit,
+    followCalendar: Boolean,
+    officialClosures: List<Closure>,
+    onFollowCalendar: (Boolean) -> Unit,
 ) {
     var editing by remember { mutableStateOf<Meal?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -187,8 +192,29 @@ fun SettingsScreen(
                     )
                     Divider()
                 }
+                val nextOfficial = officialClosures.firstOrNull { !it.end.isBefore(today) }
                 Row(
-                    title = "Pausa (recesso, feriado)",
+                    title = "Calendário oficial do RU",
+                    subtitle = when {
+                        nextOfficial == null -> "Sem recessos ou feriados previstos no momento"
+                        nextOfficial.start == nextOfficial.end -> "${nextOfficial.reason}: ${formatShortDate(nextOfficial.start)}"
+                        else -> "${nextOfficial.reason}: ${formatShortDate(nextOfficial.start)} a ${formatShortDate(nextOfficial.end)}"
+                    } + if (followCalendar) "" else " (ignorado)",
+                    icon = Icons.Rounded.CalendarMonth,
+                    enabled = reminders.enabled,
+                    onClick = { onFollowCalendar(!followCalendar) },
+                    trailing = {
+                        Switch(
+                            checked = followCalendar,
+                            onCheckedChange = onFollowCalendar,
+                            enabled = reminders.enabled,
+                            modifier = Modifier.testTag("follow_calendar")
+                        )
+                    }
+                )
+                Divider()
+                Row(
+                    title = "Pausa sua (outros dias)",
                     subtitle = pause?.let { (a, b) ->
                         if (a == b) "Em ${formatShortDate(a)}. Toque para alterar." else "De ${formatShortDate(a)} a ${formatShortDate(b)}. Toque para alterar."
                     } ?: "Nenhuma. Toque para escolher as datas.",
@@ -208,7 +234,7 @@ fun SettingsScreen(
         }
         item {
             Text(
-                "A pergunta só aparece nos dias escolhidos, fora da pausa, e não aparece quando a refeição já foi registrada no dia." +
+                "A pergunta só aparece nos dias escolhidos, fora das pausas e do calendário oficial, e não aparece quando a refeição já foi registrada no dia." +
                     if (!reminders.exactAlarms) " O Android pode atrasá-la alguns minutos para economizar bateria." else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

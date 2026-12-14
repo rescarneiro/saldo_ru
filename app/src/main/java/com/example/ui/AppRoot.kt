@@ -123,6 +123,9 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0, rechargeRequest: Int = 
     val qrContent by vm.qrContent.collectAsStateWithLifecycle()
     val autoOpenQr by vm.autoOpenQr.collectAsStateWithLifecycle()
     val lowBalanceAlert by vm.lowBalanceAlert.collectAsStateWithLifecycle()
+    val ruNotice by vm.ruNotice.collectAsStateWithLifecycle()
+    val followCalendar by vm.followCalendar.collectAsStateWithLifecycle()
+    val officialClosures by vm.officialClosures.collectAsStateWithLifecycle()
     // Atalho do ícone do app ("QR code"): cada pedido novo abre a tela do código.
     LaunchedEffect(openQrRequest) { if (openQrRequest > 0) showQr = true }
     // Toque no aviso de saldo baixo: abre a recarga.
@@ -295,6 +298,9 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0, rechargeRequest: Int = 
                     lowBalanceAlert = lowBalanceAlert,
                     onLowBalanceAlert = vm::setLowBalanceAlert,
                     onFeedback = { openUrl(context, feedbackUrl()) },
+                    followCalendar = followCalendar,
+                    officialClosures = officialClosures,
+                    onFollowCalendar = vm::setFollowCalendar,
                 )
                 Tab.HOME.name -> HomeScreen(
                     state = state,
@@ -302,6 +308,7 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0, rechargeRequest: Int = 
                     showPermissionBanner = reminders.enabled && !hasPermission,
                     onRequestPermission = ::requestPermission,
                     onShowQr = { showQr = true },
+                    ruNotice = ruNotice,
                     update = update?.takeUnless { updateDismissed },
                     onDownloadUpdate = { update?.let { openUrl(context, it.downloadUrl) } },
                     onDismissUpdate = vm::dismissUpdate,

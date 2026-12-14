@@ -62,6 +62,8 @@ import com.example.ui.icons.rounded.Tune
 import com.example.ui.icons.rounded.FileDownload
 import com.example.ui.theme.BrandBlue
 import com.example.ui.icons.rounded.QrCode2
+import com.example.domain.RuNotice
+import com.example.ui.icons.rounded.EventBusy
 import com.example.update.AvailableUpdate
 import com.example.ui.theme.BrandBlueBright
 import com.example.ui.theme.BrandBlueDeep
@@ -75,6 +77,7 @@ fun HomeScreen(
     showPermissionBanner: Boolean,
     onRequestPermission: () -> Unit,
     onShowQr: () -> Unit,
+    ruNotice: RuNotice? = null,
     update: AvailableUpdate?,
     onDownloadUpdate: () -> Unit,
     onDismissUpdate: () -> Unit,
@@ -109,6 +112,10 @@ fun HomeScreen(
                 QuickAction(Icons.Rounded.EditCalendar, "Esqueci", "past_meal_button", onPastMeal)
                 QuickAction(Icons.Rounded.Tune, "Corrigir", "dashboard_adjust_button", onAdjust)
             }
+        }
+
+        if (ruNotice != null) {
+            item { NoticeCard(ruNotice) }
         }
 
         if (update != null) {
@@ -311,6 +318,27 @@ private fun QuickAction(icon: ImageVector, label: String, tag: String, onClick: 
         }
         Spacer(Modifier.height(6.dp))
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@Composable
+private fun NoticeCard(notice: RuNotice) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.testTag("ru_notice")
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.EventBusy, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(notice.title, style = MaterialTheme.typography.titleSmall)
+                Text(notice.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 

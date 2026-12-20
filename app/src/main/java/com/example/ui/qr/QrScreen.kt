@@ -32,7 +32,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -157,7 +157,7 @@ private fun CodeView(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.weight(1f))
-        Text("Carteirinha do RU", style = MaterialTheme.typography.headlineSmall)
+        Text("Carteirinha do RU", style = MaterialTheme.typography.headlineSmallEmphasized)
         Spacer(Modifier.height(4.dp))
         Text(
             "Aponte a tela para o leitor da entrada",
@@ -253,7 +253,7 @@ private fun EmptyView(busy: Boolean, onScan: () -> Unit, onPickPhoto: () -> Unit
         )
         Spacer(Modifier.height(32.dp))
         if (busy) {
-            CircularProgressIndicator()
+            LoadingIndicator(Modifier.size(64.dp))
         } else {
             Button(onClick = onScan, modifier = Modifier.fillMaxWidth().height(56.dp).testTag("qr_scan")) {
                 Icon(Icons.Rounded.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text("Ler com a câmera")

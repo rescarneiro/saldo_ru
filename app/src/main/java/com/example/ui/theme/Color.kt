@@ -5,6 +5,13 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
+/** Gradientes do cartão de saldo por situação (texto branco: contraste ≥ 5:1 em todos). */
+object BalanceGradients {
+    val ok = listOf(Color(0xFF0B5BB0), Color(0xFF004587), Color(0xFF002E5C))
+    val low = listOf(Color(0xFFB45309), Color(0xFF9A4708), Color(0xFF7A3A06))
+    val empty = listOf(Color(0xFFC62828), Color(0xFFA8231B), Color(0xFF8A1C15))
+}
+
 // Azul-base da paleta
 val BrandBlue = Color(0xFF004587)
 val BrandBlueDeep = Color(0xFF002E5C)

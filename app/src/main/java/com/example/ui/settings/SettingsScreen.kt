@@ -20,9 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.Meal
 import com.example.data.settings.ThemeMode
 import com.example.ui.components.ConfirmDialog
+import com.example.ui.components.ConnectedChoice
 import com.example.ui.components.TimePickerDialog
 import com.example.ui.components.mealVisual
 import com.example.ui.format.formatNextReminder
@@ -261,27 +259,20 @@ fun SettingsScreen(
             Group {
                 Column(Modifier.padding(16.dp)) {
                     Text("Tema", style = MaterialTheme.typography.bodyLarge)
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                        val modes = ThemeMode.entries
-                        modes.forEachIndexed { i, m ->
-                            SegmentedButton(
-                                selected = themeMode == m,
-                                onClick = { onThemeMode(m) },
-                                shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                                icon = {
-                                    SegmentedButtonDefaults.Icon(themeMode == m) {
-                                        Icon(
-                                            when (m) {
-                                                ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
-                                                ThemeMode.LIGHT -> Icons.Rounded.LightMode
-                                                ThemeMode.DARK -> Icons.Rounded.DarkMode
-                                            }, null, Modifier.padding(0.dp)
-                                        )
-                                    }
-                                }
-                            ) { Text(m.label) }
-                        }
-                    }
+                    ConnectedChoice(
+                        options = ThemeMode.entries,
+                        selected = themeMode,
+                        onSelect = onThemeMode,
+                        label = { it.label },
+                        icon = {
+                            when (it) {
+                                ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+                                ThemeMode.LIGHT -> Icons.Rounded.LightMode
+                                ThemeMode.DARK -> Icons.Rounded.DarkMode
+                            }
+                        },
+                        modifier = Modifier.padding(top = 12.dp)
+                    )
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     Divider()

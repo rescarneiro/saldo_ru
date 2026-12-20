@@ -11,6 +11,8 @@ import com.example.MainActivity
 import com.example.R
 import com.example.data.local.TicketDatabase
 import com.example.data.repository.TicketRepository
+import com.example.ui.viewmodel.BalanceLevel
+import com.example.ui.viewmodel.balanceLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,6 +46,15 @@ class BalanceWidget : AppWidgetProvider() {
 
         fun views(context: Context, balance: Int): RemoteViews = RemoteViews(context.packageName, R.layout.widget_balance).apply {
             setTextViewText(R.id.widget_balance, if (balance < 0) "−${-balance}" else balance.toString())
+            // Mesma cor do cartão do app: azul, âmbar (1 ou 2 tickets) ou vermelho (zero ou negativo).
+            setInt(
+                R.id.widget_root, "setBackgroundResource",
+                when (balanceLevel(balance)) {
+                    BalanceLevel.OK -> R.drawable.widget_background
+                    BalanceLevel.LOW -> R.drawable.widget_background_low
+                    BalanceLevel.EMPTY, BalanceLevel.NEGATIVE -> R.drawable.widget_background_empty
+                }
+            )
             setTextViewText(R.id.widget_unit, if (balance == 1 || balance == -1) "ticket" else "tickets")
             setOnClickPendingIntent(R.id.widget_root, activity(context, 210, null))
             setOnClickPendingIntent(R.id.widget_qr, activity(context, 211, MainActivity.ACTION_SHOW_QR))

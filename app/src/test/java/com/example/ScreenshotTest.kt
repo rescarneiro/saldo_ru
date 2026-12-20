@@ -85,6 +85,25 @@ class ScreenshotTest {
         launch(update = com.example.update.AvailableUpdate("1.3", "", "https://example.invalid/app.apk", "https://example.invalid"))
         shot("12_inicio_atualizacao")
     }
+    @Test fun home_low() { launch(balanceOverride = 2); shot("27_inicio_saldo_baixo") }
+    @Test fun home_zero() { launch(balanceOverride = 0); shot("28_inicio_sem_tickets") }
+    @Test fun home_low_dark() { launch(dark = true, balanceOverride = 1); shot("29_inicio_saldo_baixo_escuro") }
+    @Test fun widget_states() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val density = app.resources.displayMetrics.density
+        val w = (300 * density).toInt(); val h = (90 * density).toInt(); val pad = (12 * density).toInt()
+        val values = listOf(7, 2, 0)
+        val bmp = android.graphics.Bitmap.createBitmap(w + 2 * pad, values.size * (h + pad) + pad, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        canvas.drawColor(0xFFDCE3EE.toInt())
+        values.forEachIndexed { i, b ->
+            val v = com.example.widget.BalanceWidget.views(app, b).apply(app, android.widget.FrameLayout(app))
+            v.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+            v.layout(0, 0, w, h)
+            canvas.save(); canvas.translate(pad.toFloat(), (pad + i * (h + pad)).toFloat()); v.draw(canvas); canvas.restore()
+        }
+        bmp.captureRoboImage("src/test/screenshots/30_widget_estados.png")
+    }
     @Test fun home_dark() { launch(dark = true); shot("02_inicio_escuro") }
     @Test fun home_negative() { launch(balanceOverride = -2); shot("03_inicio_negativo") }
     @Test fun home_empty() { launch(withData = false); shot("04_inicio_vazio") }
@@ -200,7 +219,11 @@ class ScreenshotTest {
     @Test fun duplicate_prompt() {
         launch()
         compose.onNodeWithTag("consume_lunch_button").performClick()
-        compose.waitUntil(5000) { runCatching { compose.onNodeWithText("Registrar mesmo assim").assertExists(); true }.getOrDefault(false) }
+        compose.waitForIdle()
+        // Nos fins de semana os dados de teste não têm almoço "hoje": o primeiro toque registra, o segundo avisa.
+        val prompt = { runCatching { compose.onNodeWithText("Registrar mesmo assim").assertExists(); true }.getOrDefault(false) }
+        if (!prompt()) { Thread.sleep(500); compose.waitForIdle(); compose.onNodeWithTag("consume_lunch_button").performClick() }
+        compose.waitUntil(5000) { prompt() }
         shot("10_aviso_duplicado")
     }
 

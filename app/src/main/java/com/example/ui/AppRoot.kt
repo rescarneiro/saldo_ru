@@ -271,7 +271,13 @@ fun AppRoot(vm: TicketViewModel, openQrRequest: Int = 0, rechargeRequest: Int = 
         }
     ) { padding ->
         val screen = if (showSettings) "settings" else if (showHelp) "help" else tab.name
-        AnimatedContent(screen, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { s ->
+        val motion = MaterialTheme.motionScheme
+        AnimatedContent(
+            screen,
+            // Troca de aba: só opacidade, com mola sem quique (effects spec).
+            transitionSpec = { fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) },
+            label = "screen"
+        ) { s ->
             when (s) {
                 "settings" -> SettingsScreen(
                     contentPadding = padding,

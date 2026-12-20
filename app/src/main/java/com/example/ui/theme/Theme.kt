@@ -3,7 +3,9 @@ package com.example.ui.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -46,7 +48,20 @@ fun MyApplicationTheme(
         dark -> DarkColors
         else -> LightColors
     }
+    // Molas do Material 3 Expressive; com "Remover animações" ligado, o esquema padrão (sem quique).
+    val motion = if (animationsDisabled(context)) MotionScheme.standard() else MotionScheme.expressive()
     CompositionLocalProvider(LocalMealColors provides if (dark) DarkMealColors else LightMealColors) {
-        MaterialTheme(colorScheme = scheme, typography = Typography, shapes = AppShapes, content = content)
+        MaterialExpressiveTheme(
+            colorScheme = scheme,
+            motionScheme = motion,
+            typography = Typography,
+            shapes = AppShapes,
+            content = content
+        )
     }
 }
+
+private fun animationsDisabled(context: android.content.Context): Boolean =
+    runCatching {
+        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }.getOrDefault(false)

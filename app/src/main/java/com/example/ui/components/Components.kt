@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -192,5 +194,40 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composa
             modifier = Modifier.weight(1f)
         )
         trailing?.invoke()
+    }
+}
+
+/**
+ * Escolha única com botões conectados do Material 3 Expressive (substitui o SegmentedButton):
+ * o botão escolhido vira pílula e os vizinhos se ajustam, com molas.
+ */
+@Composable
+fun <T> ConnectedChoice(
+    options: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    label: (T) -> String,
+    modifier: Modifier = Modifier,
+    icon: (@Composable (T) -> androidx.compose.ui.graphics.vector.ImageVector)? = null,
+) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(androidx.compose.material3.ButtonGroupDefaults.ConnectedSpaceBetween)) {
+        options.forEachIndexed { i, o ->
+            androidx.compose.material3.ToggleButton(
+                checked = o == selected,
+                onCheckedChange = { onSelect(o) },
+                shapes = when (i) {
+                    0 -> androidx.compose.material3.ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    options.lastIndex -> androidx.compose.material3.ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> androidx.compose.material3.ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                modifier = Modifier.weight(1f).semantics { this.role = androidx.compose.ui.semantics.Role.RadioButton }
+            ) {
+                if (icon != null) {
+                    Icon(icon(o), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(label(o), maxLines = 1)
+            }
+        }
     }
 }

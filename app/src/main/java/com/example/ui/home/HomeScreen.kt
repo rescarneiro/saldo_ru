@@ -60,14 +60,41 @@ import com.example.ui.icons.rounded.EditCalendar
 import com.example.ui.icons.rounded.NotificationsOff
 import com.example.ui.icons.rounded.Tune
 import com.example.ui.icons.rounded.FileDownload
-import com.example.ui.theme.BrandBlue
 import com.example.ui.icons.rounded.QrCode2
 import com.example.domain.RuNotice
 import com.example.ui.icons.rounded.EventBusy
 import com.example.update.AvailableUpdate
-import com.example.ui.theme.BrandBlueBright
-import com.example.ui.theme.BrandBlueDeep
 import com.example.ui.theme.meal
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.toShape
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.AnimatedVisibility
+import com.example.ui.viewmodel.BalanceLevel
+import com.example.ui.theme.BalanceGradients
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.AnimatedContent
 import com.example.ui.viewmodel.TicketUiState
 
 @Composable
@@ -97,7 +124,7 @@ fun HomeScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item { BalanceCard(state, onShowQr = onShowQr) }
+        item { BalanceCard(state, onShowQr = onShowQr, onRecharge = onRecharge) }
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -108,9 +135,9 @@ fun HomeScreen(
 
         item {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                QuickAction(Icons.Rounded.Add, "Recarregar", "dashboard_recharge_button", onRecharge)
-                QuickAction(Icons.Rounded.EditCalendar, "Esqueci", "past_meal_button", onPastMeal)
-                QuickAction(Icons.Rounded.Tune, "Corrigir", "dashboard_adjust_button", onAdjust)
+                QuickAction(Icons.Rounded.Add, "Recarregar", "dashboard_recharge_button", primary = true, onClick = onRecharge)
+                QuickAction(Icons.Rounded.EditCalendar, "Esqueci", "past_meal_button", onClick = onPastMeal)
+                QuickAction(Icons.Rounded.Tune, "Corrigir", "dashboard_adjust_button", onClick = onAdjust)
             }
         }
 
@@ -170,21 +197,59 @@ private fun recentLabel(log: TicketLog, state: TicketUiState): String {
     return "$day, ${formatTime(log.timestamp)}"
 }
 
-/** Cartão do saldo, no formato de um cartão de carteira digital (proporção de cartão bancário). */
+/**
+ * Cartão do saldo, no formato de um cartão de carteira digital (proporção de cartão bancário).
+ * A cor diz a situação: azul (normal), âmbar (1 ou 2 tickets), vermelho (zero ou negativo).
+ * A cor muda com mola sem quique (effects); o número desliza com mola espacial.
+ */
 @Composable
-fun BalanceCard(state: TicketUiState, modifier: Modifier = Modifier, onShowQr: (() -> Unit)? = null) {
+fun BalanceCard(
+    state: TicketUiState,
+    modifier: Modifier = Modifier,
+    onShowQr: (() -> Unit)? = null,
+    onRecharge: (() -> Unit)? = null,
+) {
+    val motion = MaterialTheme.motionScheme
+    val level = state.level
+    val target = when (level) {
+        BalanceLevel.OK -> BalanceGradients.ok
+        BalanceLevel.LOW -> BalanceGradients.low
+        BalanceLevel.EMPTY, BalanceLevel.NEGATIVE -> BalanceGradients.empty
+    }
+    val c0 by animateColorAsState(target[0], motion.slowEffectsSpec(), label = "c0")
+    val c1 by animateColorAsState(target[1], motion.slowEffectsSpec(), label = "c1")
+    val c2 by animateColorAsState(target[2], motion.slowEffectsSpec(), label = "c2")
+
+    // Ao entrar num estado de alerta, o cartão dá um pequeno "pulo" para chamar a atenção.
+    val scale = remember { Animatable(1f) }
+    var lastLevel by remember { mutableStateOf(level) }
+    LaunchedEffect(level) {
+        if (level != lastLevel && level != BalanceLevel.OK) {
+            scale.animateTo(1.03f, motion.fastSpatialSpec())
+            scale.animateTo(1f, motion.defaultSpatialSpec())
+        }
+        lastLevel = level
+    }
+
+    val status = when (level) {
+        BalanceLevel.OK -> null
+        BalanceLevel.LOW -> "Saldo baixo"
+        BalanceLevel.EMPTY -> "Sem tickets"
+        BalanceLevel.NEGATIVE -> "Saldo negativo"
+    }
     val shape = RoundedCornerShape(28.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1.586f)
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .clip(shape)
-            .background(Brush.linearGradient(listOf(BrandBlueBright, BrandBlue, BrandBlueDeep), start = Offset.Zero, end = Offset.Infinite))
+            .background(Brush.linearGradient(listOf(c0, c1, c2), start = Offset.Zero, end = Offset.Infinite))
             .then(
                 if (onShowQr != null) Modifier.clickable(onClickLabel = "Mostrar QR code", onClick = onShowQr) else Modifier
             )
             .semantics(mergeDescendants = true) {
-                contentDescription = "Saldo: ${state.balance} tickets"
+                contentDescription = (status?.let { "$it. " } ?: "") + "Saldo: ${state.balance} tickets"
             }
             .testTag("balance_card")
     ) {
@@ -224,44 +289,81 @@ fun BalanceCard(state: TicketUiState, modifier: Modifier = Modifier, onShowQr: (
                 }
             }
             Spacer(Modifier.weight(1f))
-            Text("Saldo", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.75f))
-            Row(verticalAlignment = Alignment.Bottom) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (status != null) {
+                    Icon(Icons.Rounded.Warning, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                }
                 Text(
-                    text = if (state.balance < 0) "−${-state.balance}" else state.balance.toString(),
-                    style = MaterialTheme.typography.displayLarge,
-                    color = Color.White,
-                    modifier = Modifier.testTag("balance_display")
+                    status ?: "Saldo",
+                    style = if (status != null) MaterialTheme.typography.titleSmallEmphasized else MaterialTheme.typography.labelLarge,
+                    color = if (status != null) Color.White else Color.White.copy(alpha = 0.78f),
+                    modifier = Modifier.testTag("balance_status")
                 )
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                AnimatedContent(
+                    targetState = state.balance,
+                    transitionSpec = {
+                        // Gastou: o número novo entra por cima; recarregou: por baixo.
+                        val dir = if (targetState < initialState) -1 else 1
+                        (slideInVertically(motion.defaultSpatialSpec()) { h -> h * dir } + fadeIn(motion.defaultEffectsSpec())) togetherWith
+                            (slideOutVertically(motion.defaultSpatialSpec()) { h -> -h * dir } + fadeOut(motion.fastEffectsSpec())) using
+                            SizeTransform(clip = true)
+                    },
+                    label = "balance"
+                ) { b ->
+                    Text(
+                        text = if (b < 0) "−${-b}" else b.toString(),
+                        style = MaterialTheme.typography.displayLargeEmphasized,
+                        color = Color.White,
+                        modifier = Modifier.testTag("balance_display")
+                    )
+                }
                 Spacer(Modifier.width(8.dp))
                 Text(
                     if (state.balance == 1 || state.balance == -1) "ticket" else "tickets",
                     style = MaterialTheme.typography.titleLarge,
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = Color.White.copy(alpha = 0.88f),
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    estimateText(state),
+                    cardMessage(state, level),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = if (level == BalanceLevel.OK) Color.White.copy(alpha = 0.88f) else Color.White,
                     modifier = Modifier.weight(1f),
-                    maxLines = 2
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
-                StatusChip(state)
+                if (level != BalanceLevel.OK && onRecharge != null) {
+                    Spacer(Modifier.width(12.dp))
+                    Button(
+                        onClick = onRecharge,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = c1),
+                        contentPadding = PaddingValues(start = 12.dp, end = 16.dp),
+                        modifier = Modifier.height(40.dp).testTag("card_recharge")
+                    ) {
+                        Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Recarregar", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
             }
         }
     }
 }
 
-private fun estimateText(state: TicketUiState): String {
+private fun cardMessage(state: TicketUiState, level: BalanceLevel): String {
     val rate = state.mealsPerWeekday
     return when {
         !state.loaded -> ""
-        state.isNegative -> "Há tickets usados sem recarga lançada."
         state.logs.isEmpty() -> "Lance sua última recarga para começar."
-        state.balance == 0 -> "Sem tickets no app."
+        level == BalanceLevel.NEGATIVE -> "Há refeições sem recarga lançada."
+        level == BalanceLevel.EMPTY -> "Recarregue antes da próxima refeição."
+        level == BalanceLevel.LOW -> "Dá para mais ${plural(state.balance, "refeição", "refeições")}."
         state.weekdaysCovered != null && rate != null ->
             "≈ ${plural(state.weekdaysCovered, "dia útil", "dias úteis")} no seu ritmo (${formatDecimal(rate)} refeição/dia)"
         else -> "Dá para ${plural(state.balance, "refeição", "refeições")}."
@@ -269,24 +371,22 @@ private fun estimateText(state: TicketUiState): String {
 }
 
 @Composable
-private fun StatusChip(state: TicketUiState) {
-    val (label, bg, fg) = when {
-        state.isNegative -> Triple("Negativo", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
-        state.isLow && state.loaded && state.logs.isNotEmpty() -> Triple("Saldo baixo", MaterialTheme.meal.lunchContainer, MaterialTheme.meal.onLunchContainer)
-        else -> return
-    }
-    Surface(color = bg, contentColor = fg, shape = CircleShape) {
-        Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-    }
-}
-
-@Composable
 private fun MealButton(meal: Meal, registered: TicketLog?, modifier: Modifier, onClick: () -> Unit) {
     val v = mealVisual(meal)
+    val motion = MaterialTheme.motionScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    // Ao tocar, os cantos se fecham um pouco e o botão encolhe (molas rápidas, como nos botões Expressive).
+    val corner by animateDpAsState(if (pressed) 20.dp else 32.dp, motion.fastSpatialSpec(), label = "corner")
+    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, motion.fastSpatialSpec(), label = "scale")
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 112.dp).testTag(if (meal == Meal.LUNCH) "consume_lunch_button" else "consume_dinner_button"),
-        shape = MaterialTheme.shapes.extraLarge,
+        interactionSource = interaction,
+        modifier = modifier
+            .heightIn(min = 112.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .testTag(if (meal == Meal.LUNCH) "consume_lunch_button" else "consume_dinner_button"),
+        shape = RoundedCornerShape(corner),
         color = v.container,
         contentColor = v.content
     ) {
@@ -294,10 +394,17 @@ private fun MealButton(meal: Meal, registered: TicketLog?, modifier: Modifier, o
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(v.icon, null, Modifier.size(28.dp))
                 Spacer(Modifier.weight(1f))
-                if (registered != null) Icon(Icons.Rounded.CheckCircle, "Registrado hoje", Modifier.size(22.dp))
+                // O check entra com mola espacial (cresce) e opacidade sem quique.
+                AnimatedVisibility(
+                    visible = registered != null,
+                    enter = scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
+                    exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec())
+                ) {
+                    Icon(Icons.Rounded.CheckCircle, "Registrado hoje", Modifier.size(24.dp))
+                }
             }
             Spacer(Modifier.height(14.dp))
-            Text(meal.label, style = MaterialTheme.typography.titleLarge)
+            Text(meal.label, style = MaterialTheme.typography.titleLargeEmphasized)
             Text(
                 if (registered != null) "Registrado às ${formatTime(registered.timestamp)}" else "Usei · −1 ticket",
                 style = MaterialTheme.typography.bodyMedium,
@@ -307,17 +414,38 @@ private fun MealButton(meal: Meal, registered: TicketLog?, modifier: Modifier, o
     }
 }
 
+/**
+ * Atalho com ícone num contêiner de forma própria. "Recarregar" é o principal e usa a forma
+ * de biscoito (Cookie9Sided) em primary; os outros, círculos em secondaryContainer.
+ */
 @Composable
-private fun QuickAction(icon: ImageVector, label: String, tag: String, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(88.dp)) {
-        FilledTonalIconButton(
-            onClick = onClick,
-            modifier = Modifier.size(56.dp).testTag(tag),
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer
-            )
+private fun QuickAction(icon: ImageVector, label: String, tag: String, primary: Boolean = false, onClick: () -> Unit) {
+    val motion = MaterialTheme.motionScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.88f else 1f, motion.fastSpatialSpec(), label = "press")
+    val rotation by animateFloatAsState(if (pressed && primary) 30f else 0f, motion.fastSpatialSpec(), label = "spin")
+    val shape = if (primary) MaterialShapes.Cookie9Sided.toShape() else CircleShape
+    val container = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer
+    val content = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(88.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .testTag(tag)
+            .padding(vertical = 4.dp)
+    ) {
+        Box(
+            Modifier
+                .size(60.dp)
+                .graphicsLayer { scaleX = scale; scaleY = scale; rotationZ = rotation }
+                .background(container, shape),
+            contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = label)
+            // O ícone gira em sentido contrário para continuar reto enquanto a forma gira.
+            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.graphicsLayer { rotationZ = -rotation })
         }
         Spacer(Modifier.height(6.dp))
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)

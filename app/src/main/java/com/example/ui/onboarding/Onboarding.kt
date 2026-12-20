@@ -2,6 +2,8 @@ package com.example.ui.onboarding
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -31,7 +33,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import com.example.ui.icons.rounded.Remove
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -92,7 +94,18 @@ fun Onboarding(
     Surface(Modifier.fillMaxSize().testTag("onboarding"), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
             StepDots(step, Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp))
-            AnimatedContent(step, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "step", modifier = Modifier.weight(1f)) { s ->
+            val motion = MaterialTheme.motionScheme
+            AnimatedContent(
+                step,
+                // Avançar desliza para a esquerda; voltar, para a direita (mola espacial + opacidade).
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally(motion.defaultSpatialSpec()) { it / 4 * dir } + fadeIn(motion.defaultEffectsSpec())) togetherWith
+                        (slideOutHorizontally(motion.defaultSpatialSpec()) { -it / 4 * dir } + fadeOut(motion.fastEffectsSpec()))
+                },
+                label = "step",
+                modifier = Modifier.weight(1f)
+            ) { s ->
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -150,7 +163,7 @@ private fun StepHeader(icon: ImageVector, title: String, text: String) {
         contentAlignment = Alignment.Center
     ) { Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(44.dp)) }
     Spacer(Modifier.height(20.dp))
-    Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+    Text(title, style = MaterialTheme.typography.headlineSmallEmphasized, textAlign = TextAlign.Center)
     Spacer(Modifier.height(8.dp))
     Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     Spacer(Modifier.height(28.dp))
@@ -202,7 +215,7 @@ private fun QrStep(hasQr: Boolean, busy: Boolean, onScan: () -> Unit, onPick: ()
             "Vale a câmera ou uma foto ou print (inclusive da Google Carteira)."
     )
     when {
-        busy -> CircularProgressIndicator()
+        busy -> LoadingIndicator(Modifier.size(64.dp))
         hasQr -> Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(8.dp))

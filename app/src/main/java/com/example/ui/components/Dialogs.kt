@@ -30,10 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -200,16 +197,13 @@ fun PastMealDialog(
                         style = MaterialTheme.typography.headlineSmall
                     )
                     Spacer(Modifier.height(12.dp))
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        Meal.entries.forEachIndexed { i, m ->
-                            SegmentedButton(
-                                selected = meal == m,
-                                onClick = { meal = m },
-                                shape = SegmentedButtonDefaults.itemShape(i, Meal.entries.size),
-                                icon = { Icon(mealVisual(m).icon, null, Modifier.size(18.dp)) }
-                            ) { Text(m.label) }
-                        }
-                    }
+                    ConnectedChoice(
+                        options = Meal.entries,
+                        selected = meal,
+                        onSelect = { meal = it },
+                        label = { it.label },
+                        icon = { mealVisual(it).icon }
+                    )
                     if (selected != null) {
                         Spacer(Modifier.height(8.dp))
                         Text(

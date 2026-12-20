@@ -60,6 +60,9 @@ data class TicketUiState(
 ) {
     val isLow get() = balance in 0..2
     val isNegative get() = balance < 0
+
+    /** Situação do saldo, que define a cor do cartão e do widget. */
+    val level: BalanceLevel get() = balanceLevel(balance, loaded && logs.isNotEmpty())
 }
 
 data class ReminderUiState(
@@ -475,4 +478,15 @@ class TicketViewModel(
             )
         }
     }
+}
+
+enum class BalanceLevel { OK, LOW, EMPTY, NEGATIVE }
+
+/** Saldo baixo = 1 ou 2 tickets; sem registros, o cartão fica neutro (azul). */
+fun balanceLevel(balance: Int, hasData: Boolean = true): BalanceLevel = when {
+    !hasData -> BalanceLevel.OK
+    balance < 0 -> BalanceLevel.NEGATIVE
+    balance == 0 -> BalanceLevel.EMPTY
+    balance <= com.example.data.settings.AppSettings.LOW_BALANCE -> BalanceLevel.LOW
+    else -> BalanceLevel.OK
 }

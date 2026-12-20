@@ -26,8 +26,8 @@ android {
     applicationId = "com.saldoru.app"
     minSdk = 24
     targetSdk = 36
-    versionCode = 3
-    versionName = "1.2"
+    versionCode = 4
+    versionName = "1.3"
     // Repositório público onde as novas versões são publicadas (GitHub Releases).
     buildConfigField("String", "UPDATE_REPO", "\"rescarneiro/saldo_ru\"")
 
@@ -110,4 +110,11 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
   "ksp"(libs.androidx.room.compiler)
+}
+
+// Componentes e molas do Material 3 Expressive ainda são marcados como experimentais.
+kotlin {
+  compilerOptions {
+    optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
+  }
 }
